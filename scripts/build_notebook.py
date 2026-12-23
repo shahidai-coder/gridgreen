@@ -243,6 +243,34 @@ fig"""),
         f"{dt['hours_weekend_lower']} of {dt['hours_compared']} hours. Half-hours are strongly autocorrelated and "
         "weekends are few, so the intervals above are optimistic. Lower weekend demand is a plausible mechanism, "
         "but weather on those particular weekends is a confounder; this is not proof of a weekend effect.")"""),
+    md("""### Does the weekend effect hold in every season?
+**Method.** Repeat the hour-matched comparison inside each season, next to the gas and wind shares on weekdays and
+weekends. If the effect came only from lower weekend demand, it should have a similar size in every season."""),
+    code("""rows = []
+for season, d in a.groupby("season", observed=True):
+    r = day_type_comparison(d)
+    if not r["available"]:
+        continue
+    share = d.groupby("day_type")[["share_gas", "share_wind"]].mean()
+    rows.append({"season": str(season), "weekday_mean": r["weekday_mean"], "weekend_mean": r["weekend_mean"],
+                 "hour_matched_diff": r["hour_matched_diff"], "weekend_days": r["weekend_days"],
+                 "gas_diff_pp": share.at["Weekend", "share_gas"] - share.at["Weekday", "share_gas"],
+                 "wind_diff_pp": share.at["Weekend", "share_wind"] - share.at["Weekday", "share_wind"]})
+by_season = pd.DataFrame(rows).round(1)
+by_season"""),
+    code("""if not by_season.empty:
+    fig = go.Figure(go.Bar(x=by_season["season"], y=by_season["hour_matched_diff"], marker_color="#17705D",
+                           text=by_season["hour_matched_diff"].map("{:+.0f}".format), textposition="outside"))
+    fig.update_layout(title="Weekend minus weekday intensity by season (hour-matched)", xaxis_title="Season",
+                      yaxis_title="Difference (gCO₂/kWh)", hovermode="closest")
+    display(fig)
+    big = by_season.loc[by_season["hour_matched_diff"].idxmin()]
+    small = by_season.loc[by_season["hour_matched_diff"].abs().idxmin()]
+    say(f"The gap was widest in **{big['season']}** ({big['hour_matched_diff']:+.0f} gCO₂/kWh) and smallest in "
+        f"**{small['season']}** ({small['hour_matched_diff']:+.0f}). On {small['season'].lower()} weekends the wind share "
+        f"was {small['wind_diff_pp']:+.1f} points against weekdays; on {big['season'].lower()} weekends it was "
+        f"{big['wind_diff_pp']:+.1f}. Each season has only {by_season['weekend_days'].min()} to "
+        f"{by_season['weekend_days'].max()} weekend days, so a few windy or still weekends can move these figures.")"""),
     md("""## 12. Cleanest historical window (Research question E)
 **Method** (`analytics.best_windows`): place values on the complete UTC half-hour grid; for each start, average
 the k = duration / 30 slots (equal-length slots, so this is the duration-weighted mean); keep windows with full
