@@ -16,6 +16,11 @@ Jupyter notebook, and presents it in a seven-page Streamlit dashboard.
 
 ---
 
+## Team
+
+**Neural Avengers:** Shahid Ali, Muhammad Azeem and Muhammad Abdullah. This is a university group project.
+Most commits were made from Shahid's account.
+
 ## Quick start (no commands needed)
 
 Pick whichever suits you:
