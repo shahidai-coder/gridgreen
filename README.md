@@ -175,7 +175,7 @@ gridgreen/
 │   └── ui/                    Theme, charts, shared components
 ├── notebooks/gridgreen_eda.ipynb
 ├── scripts/                   run_pipeline.py, build_demo_db.py, build_notebook.py
-├── tests/                     149 tests
+├── tests/                     152 tests
 └── .github/workflows/         ci.yml, refresh-data.yml
 ```
 
@@ -362,7 +362,7 @@ deliberately invalid records, so the rejection path is exercised. It is for demo
 ## Tests and CI
 
 ```bash
-uv run pytest -q             # 149 tests
+uv run pytest -q             # 152 tests
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -427,8 +427,10 @@ never runs and the first chart fails. A test (`test_no_pages_directory_next_to_a
   `src/gridgreen/ui/theme.py`, and tests check every text colour pair in both against WCAG contrast.
 * **The 48-cell strip.** One typical day drawn as its 48 half-hours on the intensity scale, the unit the grid is
   measured in. It marks the best start time on the Overview.
-* **Motion only on request.** "A day on the grid" and the replay heatmap rest on a finished picture and move
-  when Play or Replay is pressed.
+* **"A day on the grid"** opens the Overview. 24 hours pass in about 24 seconds, in a loop, until Pause is pressed.
+  The strip under it is a timeline: click or drag it to jump to a time. The energy on the power line takes the
+  colour of the period's real average intensity for that half-hour. It starts paused for viewers whose system
+  asks for reduced motion.
 * **Type.** IBM Plex Sans, with IBM Plex Mono for axis labels, served from `static/` instead of a font CDN.
 
 ## Third-party assets

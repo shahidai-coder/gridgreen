@@ -71,8 +71,13 @@ def test_clean_and_dirty_ends_differ_for_red_green_colour_blindness(palette):
 
 
 def test_palettes_define_the_same_tokens():
-    assert set(theme.LIGHT.SCENE) == set(theme.DARK.SCENE)
     assert set(theme.LIGHT.FUEL_COLORS) == set(theme.DARK.FUEL_COLORS)
+
+
+@pytest.mark.parametrize("scene", theme.SCENES)
+def test_white_headline_is_readable_on_every_sky(scene):
+    for sky in ("sky_top", "sky_mid"):
+        assert contrast("#FFFFFF", theme.SCENES[scene][sky]) >= 4.5
 
 
 def test_streamlit_config_mirrors_theme():

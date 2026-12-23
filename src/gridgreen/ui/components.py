@@ -177,20 +177,33 @@ def toolbar(ds: Dataset | None) -> None:
                 label_visibility="collapsed",
                 help="Period (UK local dates)",
             )
-            cols[1].button("Reset filters", on_click=reset_filters, width="stretch", key="gg_tb_reset")
+            cols[1].button("Reset filters", on_click=reset_filters, key="gg_tb_reset")
         cols[2].toggle(
             "Dark mode",
             key=THEME_KEY,
             help="Switches GridGreen's colours for this browser session.",
         )
-        if ds is not None:
-            cols[3].markdown(
-                f'<div class="gg-db">Database <code>{html.escape(Path(ds.db_path).name)}</code></div>',
-                unsafe_allow_html=True,
-            )
+        cols[3].markdown(_status_html(get_context()), unsafe_allow_html=True)
 
 
 sidebar = toolbar  # old name, kept so external scripts that import it keep working
+
+
+def _status_html(ctx: Context | None) -> str:
+    """The selected period and how fresh the data is; the last pipeline run is in the tooltip."""
+    if ctx is None:
+        return '<div class="gg-meta">No data loaded</div>'
+    last = ctx.ds.frame.loc[ctx.ds.frame["actual"].notna(), "interval_start_utc"].max()
+    dot, run_txt = "warn", "No pipeline runs recorded"
+    if not ctx.ds.runs.empty:
+        r = ctx.ds.runs.iloc[0]
+        dot = {"success": "", "partial": "warn"}.get(r["status"], "bad")
+        run_txt = f"Last pipeline run {_fmt_ts(r['started_at'])} ({r['status']})"
+    return (
+        f'<div class="gg-meta" title="{html.escape(run_txt)}">'
+        f'<div class="gg-period">{html.escape(ctx.period_label)}</div>'
+        f'<div><span class="gg-dot {dot}"></span>Data to {_fmt_ts(last)}, UK time</div></div>'
+    )
 
 
 def _fmt_ts(ts: pd.Timestamp | None) -> str:
@@ -200,27 +213,13 @@ def _fmt_ts(ts: pd.Timestamp | None) -> str:
     return f"{day_month_year(local)}, {local:%H:%M}"
 
 
-def topbar(title: str, ctx: Context | None, lead: str = "") -> None:
-    """Page title with one plain sentence on what the page answers, and the data status on the right."""
-    meta = '<div class="gg-period">No data loaded</div>'
-    if ctx is not None:
-        last = ctx.ds.frame.loc[ctx.ds.frame["actual"].notna(), "interval_start_utc"].max()
-        runs = ctx.ds.runs
-        dot, run_txt = "warn", "no pipeline runs recorded"
-        if not runs.empty:
-            r = runs.iloc[0]
-            dot = {"success": "", "partial": "warn"}.get(r["status"], "bad")
-            run_txt = f"Last pipeline run {_fmt_ts(r['started_at'])} ({r['status']})"
-        meta = (
-            f'<div class="gg-period">{html.escape(ctx.period_label)} (UK local dates)</div>'
-            f'<div><span class="gg-dot {dot}"></span>{html.escape(run_txt)}. Data to {_fmt_ts(last)}</div>'
+def topbar(title: str, ctx: Context | None, lead: str = "", show_title: bool = True) -> None:
+    """Page title with one plain sentence on what it answers. The Overview draws its own in the scene."""
+    if show_title:
+        lead_html = f'<p class="gg-lead">{html.escape(lead)}</p>' if lead else ""
+        st.markdown(
+            f'<div class="gg-topbar"><h1>{html.escape(title)}</h1>{lead_html}</div>', unsafe_allow_html=True
         )
-    lead_html = f'<p class="gg-lead">{html.escape(lead)}</p>' if lead else ""
-    st.markdown(
-        f'<div class="gg-topbar"><div><h1>{html.escape(title)}</h1>{lead_html}</div>'
-        f'<div class="gg-meta">{meta}</div></div>',
-        unsafe_allow_html=True,
-    )
     if ctx is not None and ctx.ds.is_demo:
         st.markdown(
             '<div class="gg-demo"><b>Demonstration mode: synthetic data.</b> This database was generated '

@@ -25,22 +25,22 @@
   .good { color: var(--accent); } .bad { color: var(--dirty); }
 
   /* ---------- layout ---------- */
-  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 16px 0; background: var(--surface); border-radius: 16px; overflow: hidden; }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; }
   .s3x { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s12 { grid-column: span 12; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; min-width: 0; }
+  .card { background: var(--surface); border-radius: 16px; padding: 24px; min-width: 0; }
   .head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
   .head p { margin-top: 4px; color: var(--text3); font-size: 13px; }
   .tools { display: flex; flex-wrap: wrap; gap: 8px; }
-  .section { grid-column: span 12; padding-top: 32px; }
-  .section h2 { font-size: 20px; line-height: 28px; }
+  .section { grid-column: span 12; padding: 48px 0 8px; }
+  .section h2 { font-size: 24px; line-height: 32px; }
   .section p { color: var(--text2); margin-top: 4px; }
   .chart { width: 100%; }
   .note { color: var(--text3); font-size: 13px; margin-top: 12px; }
   .empty { padding: 40px; color: var(--text2); }
 
   /* ---------- controls ---------- */
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg { display: inline-flex; background: var(--bg); border-radius: 8px; padding: 2px; gap: 2px; }
   .seg button { color: var(--text2); background: transparent; border: 0; border-radius: 6px; padding: 4px 12px; font-size: 13px; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
   .seg button:hover { color: var(--text); }
   .seg button[aria-pressed="true"] { background: var(--surface2); color: var(--text); font-weight: 500; }
@@ -50,6 +50,7 @@
   .link:hover { color: var(--text); }
 
   /* ---------- stat cards ---------- */
+  .stat { padding: 24px; min-width: 0; box-shadow: -1px -1px 0 var(--border); }  /* hairlines between cells; the outer ones are clipped */
   .stat .k { color: var(--text2); }
   .stat .v { font-size: 32px; line-height: 36px; font-weight: 500; margin-top: 8px; }
   .stat .v { height: 36px; } .stat .v small { line-height: 1; font-size: 14px; font-weight: 400; color: var(--text3); margin-left: 6px; }
@@ -92,16 +93,23 @@
   .advice { display: flex; flex-direction: column; } .advice .acts { margin-top: auto; padding-top: 20px; }
   .advice p { color: var(--text2); margin-top: 4px; max-width: 56ch; }
 
-  /* ---------- a day on the grid ---------- */
-  .daycycle { padding: 0; overflow: hidden; }
-  .daycycle svg { display: block; width: 100%; height: clamp(200px, 25vw, 320px); }
-  .dc-read { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 20px; }
-  .dc-read .t { font: 400 20px/24px var(--mono); }
-  .dc-read .v { display: flex; align-items: center; gap: 8px; min-width: 232px; font-variant-numeric: tabular-nums; }
-  .dc-read .v i { width: 8px; height: 8px; border-radius: 2px; }
-  .dc-bar { position: relative; flex: 1 1 240px; display: grid; grid-template-columns: repeat(48, 1fr); gap: 1px; height: 16px; }
+  /* ---------- hero: a day on the grid ---------- */
+  .hero { position: relative; border-radius: 20px; overflow: hidden; background: var(--surface); }
+  .hero > svg { display: block; width: 100%; height: clamp(360px, 34vw, 460px); }
+  .hero-copy { position: absolute; top: 0; left: 0; padding: 40px; color: #fff; pointer-events: none; }
+  .hero-copy h1 { margin: 0; font-size: 48px; line-height: 52px; font-weight: 500; letter-spacing: -0.02em; max-width: 11em; }
+  .hero-copy p { margin-top: 12px; font-size: 16px; line-height: 24px; max-width: 40ch; }
+  .dc-read { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: 16px 32px; padding: 20px 24px; }
+  .dc-read .t { font-size: 32px; line-height: 40px; font-weight: 500; min-width: 88px; font-variant-numeric: tabular-nums; }
+  .dc-read .v { min-width: 184px; font-variant-numeric: tabular-nums; }
+  .dc-read .v b { white-space: nowrap; font-weight: 500; font-size: 16px; } .dc-read .v i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 8px; }
+  .dc-read .v span { display: block; color: var(--text3); font-size: 13px; }
+  .dc-bar { position: relative; display: grid; grid-template-columns: repeat(48, 1fr); gap: 1px; height: 32px; cursor: pointer; touch-action: none; border-radius: 4px; }
+  .dc-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; }
   .dc-bar i { border-radius: 1px; }
-  .dc-bar b { position: absolute; top: -4px; width: 2px; height: 24px; background: var(--text); transform: translateX(-1px); }
+  .dc-bar b { position: absolute; top: -4px; width: 3px; height: 40px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--surface); transform: translateX(-50%); }
+  .dc-axis { display: flex; justify-content: space-between; margin-top: 8px; font: 400 12px/16px var(--mono); color: var(--text3); }
+  .play { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 104px; }
 
   /* ---------- selected day ---------- */
   .daystats { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-bottom: 8px; }
@@ -117,11 +125,14 @@
   .insights span { display: block; color: var(--text2); margin-top: 4px; }
 
   @media (max-width: 960px) {
+    .dc-read { grid-template-columns: auto 1fr auto; } .dc-time { grid-column: span 3; order: 4; }
     .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .grid > * { grid-column: span 12; } .grid > .half { grid-column: span 6; }
   }
   @media (max-width: 640px) {
-    .stats, .grid { gap: 12px; } .card { padding: 16px; } .daycycle { padding: 0; }
+    .grid { gap: 12px; } .stats { margin: 12px 0; } .card, .stat { padding: 16px; }
+    .hero-copy { padding: 24px 20px; } .hero-copy h1 { font-size: 36px; line-height: 40px; } .hero-copy p { font-size: 15px; max-width: 30ch; }
+    .hero > svg { height: 440px; } .hero .wide { display: none; } .dc-read { padding: 16px; gap: 16px; } .dc-read .t { font-size: 24px; line-height: 32px; min-width: 68px; } .dc-read .v { min-width: 0; } .dc-read .v b { font-size: 14px; } .play { min-width: 88px; padding: 8px 12px; }
     .stat .v { height: auto; } .stat .v, .answer b { font-size: 24px; line-height: 32px; } .stat .v small { display: block; margin: 0; line-height: 20px; }
     .grid > .half { grid-column: span 12; }
     .flowrows li { grid-template-columns: 152px 1fr 48px; }
@@ -135,7 +146,7 @@
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const send = (type, extra = {}) => window.parent.postMessage({ isStreamlitMessage: true, type, ...extra }, "*");
 const charts = {};
-let D = null, T = null, lastKey = "", state = { trend: "Mean", band: true, mix: "Average", day: null };
+let D = null, T = null, lastKey = "", state = { trend: "Mean", band: true, mix: "By month", day: null };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d = 0) => v === null || v === undefined ? "–" : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -181,11 +192,13 @@ function seg(id, options, current, onPick) {
   el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); onPick(b.textContent); }));
 }
-/* ---------- "A day on the grid" ----------
-   Rests on the cleanest half-hour. Play runs one day, midnight to midnight, in about 24 seconds, then rests again.
-   Every colour blends between the light and dark scene palettes with the height of the sun. The energy flowing along
-   the power line takes the colour of the period's real average intensity for that half-hour (the "All days" clock). */
+/* ---------- the hero: a day on the grid ----------
+   Plays by itself and loops until Pause is pressed; 24 hours pass in about 24 seconds. Click or drag the strip to
+   jump to a time. The light blends between three palettes with the height of the sun. The energy on the power line
+   takes the colour of the period's real average intensity for that half-hour (the "All days" clock).
+   Starts paused only when the viewer's system asks for reduced motion. */
 let dcRaf = 0;
+const dc = { t: 12, playing: !REDUCE };  // kept across re-renders, so changing a filter never restarts or un-pauses it
 const hexMix = (a, b, t) => "#" + [1, 3, 5].map((i) => {
   const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16);
   return Math.round(x + (y - x) * t).toString(16).padStart(2, "0"); }).join("");
@@ -196,91 +209,92 @@ function scaleColor(v, lo, hi) {
 function dayCycle() {
   cancelAnimationFrame(dcRaf);
   const svg = document.getElementById("dayScene"); if (!svg) return;
-  const Dy = T.sceneDay, Nt = T.sceneNight, clock = D.clocks["All days"];
-  const vals = clock.filter((v) => v !== null), lo = Math.min(...vals), hi = Math.max(...vals);
+  const S = T.scenes, clock = D.clocks["All days"], vals = clock.filter((v) => v !== null), lo = Math.min(...vals), hi = Math.max(...vals);
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const stars = Array.from({ length: 46 }, () => `<circle cx="${(rnd() * 1000) | 0}" cy="${(rnd() * 130) | 0}" r="${(rnd() * 1.3 + 0.5).toFixed(1)}"/>`).join("");
-  const line = "M430 116 Q500 140 570 122 Q640 144 710 126 Q770 146 830 150";
-  const turbine = (x, y, h, dur) => `<path class="dc-tb" d="M${x - 2} ${y} L${x - 1} ${y - h} L${x + 1} ${y - h} L${x + 2} ${y} Z"/>
-    <g>${[0, 120, 240].map((r) => `<path class="dc-tb" d="M${x} ${y - h} q3 -12 0 -${h * 0.6} q-3 12 0 ${h * 0.6}" transform="rotate(${r} ${x} ${y - h})"/>`).join("")}
-      <animateTransform attributeName="transform" type="rotate" from="0 ${x} ${y - h}" to="360 ${x} ${y - h}" dur="${dur}s" repeatCount="indefinite"/></g>
-    <circle class="dc-tb" cx="${x}" cy="${y - h}" r="3"/>`;
-  const pylon = (x, y) => `<path class="dc-wire" d="M${x - 9} ${y + 70} L${x} ${y} L${x + 9} ${y + 70} M${x - 12} ${y + 10} H${x + 12} M${x - 6} ${y + 30} H${x + 6}" fill="none" stroke-width="2"/>`;
-  const buildings = [[770, 70, 40], [815, 95, 34], [852, 60, 46], [902, 110, 40], [946, 80, 44]];
-  const windows = buildings.map(([x, h, w]) => { let o = ""; for (let r = 0; r < Math.floor(h / 18); r++) for (let c = 0; c < Math.floor(w / 14); c++)
-    if (rnd() > 0.35) o += `<rect class="dc-win" x="${x + 5 + c * 13}" y="${205 - h + 8 + r * 17}" width="6" height="8" rx="1"/>`; return o; }).join("");
+  const stars = Array.from({ length: 70 }, () => `<circle cx="${(rnd() * 1200) | 0}" cy="${(rnd() * 210) | 0}" r="${(rnd() * 0.9 + 0.4).toFixed(1)}" opacity="${(rnd() * 0.6 + 0.3).toFixed(2)}"/>`).join("");
+  const turbine = (x, y, h, len, dur, a) => { const w = h / 60, hy = y - h;
+    const blade = `M${x - w * 0.5} ${hy} C${x - w * 1.5} ${hy - len * 0.22} ${x - w * 0.9} ${hy - len * 0.7} ${x} ${hy - len} C${x + w * 0.5} ${hy - len * 0.6} ${x + w * 0.6} ${hy - len * 0.2} ${x + w * 0.5} ${hy} Z`;
+    return `<g fill="var(--metal)"><path d="M${x - w} ${y} L${x - w * 0.45} ${hy} H${x + w * 0.45} L${x + w} ${y} Z"/>
+      <g>${[0, 120, 240].map((r) => `<path d="${blade}" transform="rotate(${r + a} ${x} ${hy})"/>`).join("")}
+        <animateTransform attributeName="transform" type="rotate" from="0 ${x} ${hy}" to="360 ${x} ${hy}" dur="${dur}s" repeatCount="indefinite"/></g>
+      <circle cx="${x}" cy="${hy}" r="${w * 1.1}"/></g>`; };
+  const pylon = (x, y, h) => `<path d="M${x - h * 0.13} ${y} L${x - h * 0.03} ${y - h * 0.62} L${x} ${y - h} L${x + h * 0.03} ${y - h * 0.62} L${x + h * 0.13} ${y} M${x - h * 0.2} ${y - h * 0.8} H${x + h * 0.2} M${x - h * 0.15} ${y - h * 0.62} H${x + h * 0.15}
+    M${x - h * 0.1} ${y - h * 0.18} L${x + h * 0.06} ${y - h * 0.42} M${x + h * 0.1} ${y - h * 0.18} L${x - h * 0.06} ${y - h * 0.42}" fill="none" stroke="var(--wire)" stroke-width="1.6" stroke-linejoin="round"/>`;
+  const house = (x, y, w, h) => `<path fill="var(--house)" d="M${x} ${y} V${y - h} L${x + w / 2} ${y - h - w * 0.36} L${x + w} ${y - h} V${y} Z"/>
+    <path fill="var(--roof)" d="M${x - 3} ${y - h + 2} L${x + w / 2} ${y - h - w * 0.4} L${x + w + 3} ${y - h + 2} L${x + w + 3} ${y - h - 2} L${x + w / 2} ${y - h - w * 0.4 - 5} L${x - 3} ${y - h - 2} Z"/>
+    ${[0.2, 0.6].map((k) => `<rect fill="var(--window)" x="${x + w * k}" y="${y - h * 0.72}" width="${w * 0.2}" height="${h * 0.34}" rx="1"/>`).join("")}`;
+  const cloud = (x, y, k, d, dur) => `<g fill="var(--cloud)" opacity=".5"><path d="M${x} ${y} c${-10 * k} ${-1 * k} ${-12 * k} ${-13 * k} ${2 * k} ${-13 * k} c${3 * k} ${-13 * k} ${24 * k} ${-15 * k} ${29 * k} ${-3 * k} c${10 * k} ${-6 * k} ${22 * k} ${1 * k} ${20 * k} ${8 * k} c${10 * k} 0 ${10 * k} ${8 * k} ${1 * k} ${8 * k} Z"/>
+    <animateTransform attributeName="transform" type="translate" values="0 0; ${d} 0; 0 0" dur="${dur}s" repeatCount="indefinite"/></g>`;
+  // From the wind farm on the right, over three pylons, down to the village on the left.
+  const line = "M880 330 Q800 330 740 281 Q660 322 590 287 Q515 330 450 298 Q390 338 330 352";
   svg.innerHTML = `
-    <defs><linearGradient id="dcSky" x1="0" y1="0" x2="0" y2="1"><stop id="dcTop" offset="0"/><stop id="dcBot" offset="1"/></linearGradient>
-      </defs>
-    <rect width="1000" height="260" fill="url(#dcSky)"/>
-    <g id="dcStars" fill="#fff">${stars}</g>
-    <circle id="dcSun" r="17"/>
-    <g id="dcClouds" opacity=".9"><g><ellipse cx="160" cy="58" rx="40" ry="11"/><ellipse cx="185" cy="50" rx="24" ry="13"/>
-      <animateTransform attributeName="transform" type="translate" values="0 0; 60 0; 0 0" dur="40s" repeatCount="indefinite"/></g>
-      <g><ellipse cx="600" cy="40" rx="34" ry="9"/><ellipse cx="620" cy="34" rx="18" ry="10"/>
-      <animateTransform attributeName="transform" type="translate" values="0 0; -50 0; 0 0" dur="46s" repeatCount="indefinite"/></g></g>
-    <path class="dc-hb" d="M0 170 C120 130 240 140 360 160 S600 128 760 150 S920 140 1000 146 V260 H0Z"/>
-    ${turbine(300, 182, 82, 6)}${turbine(365, 176, 96, 4.6)}${turbine(430, 182, 78, 7.2)}
-    ${pylon(570, 122)}${pylon(710, 126)}
-    <path id="dcLine" class="dc-wire" d="${line}" fill="none" stroke-width="2"/>
-    ${[0, 1, 2, 3, 4, 5].map((i) => `<circle class="dc-pulse" r="5"><animateMotion dur="3.6s" begin="${i * 0.6}s" repeatCount="indefinite" path="${line}"/></circle>`).join("")}
-    <path class="dc-hm" d="M0 205 C140 178 300 186 440 200 S700 176 820 196 S940 190 1000 192 V260 H0Z"/>
-    <g transform="translate(470 200)">${[0, 1, 2, 3, 4].map((i) => `<g transform="translate(${i * 44} ${(i % 2) * 6})"><path class="dc-panel" d="M0 14 L10 0 L44 0 L34 14Z"/><path class="dc-glint" d="M14 2 L22 2 L16 12 L8 12Z"/></g>`).join("")}</g>
-    ${buildings.map(([x, h, w]) => `<rect class="dc-bld" x="${x}" y="${205 - h}" width="${w}" height="${h + 40}" rx="3"/>`).join("")}${windows}
-    <path class="dc-hf" d="M0 232 C160 214 360 222 520 230 S820 214 1000 222 V260 H0Z"/>
-    <g>${[[60, 226], [700, 236], [980, 232]].map(([x, y]) => `<rect class="dc-trunk" x="${x - 1.5}" y="${y - 6}" width="3" height="12"/><circle class="dc-tree" cx="${x}" cy="${y - 12}" r="10"/>`).join("")}</g>`;
+    <defs><linearGradient id="dcSky" x1="0" y1="0" x2="0" y2="300" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--sky_top)"/><stop offset=".56" stop-color="var(--sky_mid)"/><stop offset="1" stop-color="var(--sky_low)"/></linearGradient>
+      <radialGradient id="dcGlow"><stop offset="0" stop-color="var(--sun)" stop-opacity=".55"/><stop offset=".35" stop-color="var(--sun)" stop-opacity=".18"/><stop offset="1" stop-color="var(--sun)" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1200" height="440" fill="url(#dcSky)"/><g id="dcStars" fill="#fff">${stars}</g>
+    <g id="dcSun"><circle r="110" fill="url(#dcGlow)"/><circle r="17" fill="var(--sun)"/></g>
+    ${cloud(700, 92, 1.5, 70, 80)}${cloud(1010, 62, 1.1, -60, 90)}<g class="wide">${cloud(560, 168, 0.8, 50, 70)}</g>
+    <rect y="286" width="1200" height="154" fill="var(--sea)"/>
+    <g id="dcGlint" fill="var(--sun)">${[[0, 34], [6, 22], [13, 40], [20, 16], [28, 30]].map(([y, w]) => `<rect x="${-w / 2}" y="${291 + y}" width="${w}" height="1.6" rx=".8"/>`).join("")}</g>
+    <g opacity=".75">${[640, 684, 726, 1110, 1150].map((x, i) => turbine(x, 288, 34, 16, 5 + i * 0.4, i * 31)).join("")}</g>
+    <path fill="var(--hill_back)" d="M0 262 C90 236 200 240 300 268 S470 300 600 300 S560 330 0 330 Z"/>
+    <path fill="var(--hill_back)" d="M1200 296 C1130 288 1050 304 960 312 S800 326 760 330 H1200 Z"/>
+    <path fill="var(--hill_mid)" d="M0 318 C130 296 300 306 440 330 S700 356 860 334 S1090 306 1200 322 V440 H0 Z"/>
+    ${turbine(1090, 332, 150, 70, 7, 40)}${turbine(1000, 340, 196, 92, 8.5, 10)}${turbine(905, 340, 164, 76, 7.6, 70)}
+    ${pylon(740, 358, 90)}${pylon(590, 362, 88)}${pylon(450, 368, 82)}
+    <path d="${line}" fill="none" stroke="var(--wire)" stroke-width="1.6"/>
+    ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<circle r="4.5" fill="var(--pulse)" stroke="var(--hill_front)" stroke-width="1.5"><animateMotion dur="5.6s" begin="${i * 0.8}s" repeatCount="indefinite" path="${line}"/></circle>`).join("")}
+    ${house(150, 366, 40, 26)}${house(300, 370, 36, 24)}${house(206, 374, 46, 30)}${house(262, 382, 34, 22)}${house(104, 380, 36, 24)}
+    <path fill="var(--hill_front)" d="M0 384 C160 372 330 384 500 396 S860 408 1200 372 V440 H0 Z"/>
+    <g fill="var(--panel)" stroke="var(--metal)" stroke-opacity=".35" stroke-width=".8">${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${640 + i * 46} 408 l10 -17 h32 l-10 17 Z M${648 + i * 46} 408 l10 -17 M${658 + i * 46} 408 l10 -17"/>`).join("")}</g>
+    <g fill="var(--hill_front)">${[[58, 384, 13], [80, 384, 9], [366, 390, 12], [388, 392, 9], [1138, 382, 13], [1162, 380, 9]].map(([x, y, r]) => `<path d="M${x} ${y - r * 3} C${x + r} ${y - r * 1.8} ${x + r} ${y - r * 0.4} ${x} ${y} C${x - r} ${y - r * 0.4} ${x - r} ${y - r * 1.8} ${x} ${y - r * 3} Z"/>`).join("")}</g>`;
 
-  const q = (sel) => svg.querySelectorAll(sel), sun = svg.querySelector("#dcSun");
-  const top = svg.querySelector("#dcTop"), bot = svg.querySelector("#dcBot"), starsG = svg.querySelector("#dcStars");
-  const bar = document.getElementById("dcBar");
+  const sun = svg.querySelector("#dcSun"), glint = svg.querySelector("#dcGlint"), starsG = svg.querySelector("#dcStars");
+  const btn = document.getElementById("dcPlay"), bar = document.getElementById("dcBar"), head = document.getElementById("dcMark");
   bar.insertAdjacentHTML("afterbegin", clock.map((v) => `<i style="background:${v === null ? T.border : scaleColor(v, lo, hi)}"></i>`).join(""));
-  const btn = document.getElementById("dcPlay"), rest = clock.indexOf(lo);
-  let t = rest, playing = false, last = 0, shownSlot = -1;
-  const setPlaying = (p) => { playing = p; btn.textContent = p ? "Pause" : "Play one day";
-    if (svg.pauseAnimations) p ? svg.unpauseAnimations() : svg.pauseAnimations();
-    cancelAnimationFrame(dcRaf); if (p) { last = performance.now(); dcRaf = requestAnimationFrame(frame); } };
-  btn.onclick = () => { if (!playing && Math.floor(t) === rest) t = 0; setPlaying(!playing); };
+  const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+  let last = 0, drawn = 0, shownSlot = -1;
 
   function paint() {
-    const h = t / 2, e = Math.sin(Math.PI * (h - 6) / 12), light = Math.min(1, Math.max(0, (e + 0.15) / 0.55));
-    const mix = (k) => hexMix(Nt[k], Dy[k], light);
-    top.setAttribute("stop-color", mix("sky_top")); bot.setAttribute("stop-color", mix("sky_bottom"));
-    starsG.setAttribute("opacity", (1 - light).toFixed(2));
-    const day = h >= 6 && h <= 18, hn = day ? h - 6 : (h > 18 ? h - 18 : h + 6), arc = Math.sin(Math.PI * hn / 12);
-    const x = 70 + (hn / 12) * 860, y = 214 - (day ? 168 : 150) * arc;
-    sun.setAttribute("cx", x); sun.setAttribute("cy", y);
-    sun.setAttribute("fill", day ? Dy.sun : Nt.sun);
-    q("#dcClouds ellipse").forEach((el) => el.setAttribute("fill", mix("cloud")));
-    q(".dc-hb").forEach((el) => el.setAttribute("fill", mix("hill_back")));
-    q(".dc-hm").forEach((el) => el.setAttribute("fill", mix("hill_mid")));
-    q(".dc-hf").forEach((el) => el.setAttribute("fill", mix("hill_front")));
-    q(".dc-tb").forEach((el) => { el.setAttribute("fill", mix("turbine")); el.setAttribute("stroke", mix("turbine_edge")); el.setAttribute("stroke-width", "1.4"); });
-    q(".dc-wire").forEach((el) => el.setAttribute("stroke", mix("turbine_edge")));
-    q(".dc-panel").forEach((el) => el.setAttribute("fill", mix("panel")));
-    q(".dc-glint").forEach((el) => { el.setAttribute("fill", "#fff"); el.setAttribute("opacity", (light * 0.25).toFixed(2)); });
-    q(".dc-bld").forEach((el) => el.setAttribute("fill", mix("building")));
-    q(".dc-win").forEach((el) => { el.setAttribute("fill", mix("window")); el.setAttribute("opacity", Math.max(1 - light, 0.55).toFixed(2)); });
-    q(".dc-tree").forEach((el) => el.setAttribute("fill", mix("tree")));
-    q(".dc-trunk").forEach((el) => el.setAttribute("fill", mix("trunk")));
-    const slot = Math.floor(t) % 48;
+    const h = dc.t / 2, e = Math.sin(Math.PI * (h - 6) / 12), day = smooth(0.08, 0.6, e), night = smooth(-0.02, -0.42, e);
+    for (const k in S.day) svg.style.setProperty("--" + k, day > 0 ? hexMix(S.dusk[k], S.day[k], day) : hexMix(S.dusk[k], S.night[k], night));
+    const up = h >= 6 && h <= 18, hn = up ? h - 6 : (h > 18 ? h - 18 : h + 6), arc = Math.sin(Math.PI * hn / 12), x = 480 + (hn / 12) * 680;
+    sun.setAttribute("transform", `translate(${x.toFixed(1)} ${(304 - 232 * arc).toFixed(1)}) scale(${up ? 1 : 0.8})`);
+    glint.setAttribute("transform", `translate(${x.toFixed(1)} 0)`); glint.setAttribute("opacity", (0.6 - arc * 0.4).toFixed(2));
+    starsG.setAttribute("opacity", night.toFixed(2));
+    head.style.left = `${(dc.t / 48) * 100}%`;
+    const slot = Math.floor(dc.t) % 48;
     if (slot !== shownSlot) {
       shownSlot = slot; const v = clock[slot], c = v === null ? T.border : scaleColor(v, lo, hi);
-      q(".dc-pulse").forEach((el) => { el.setAttribute("fill", c); el.setAttribute("stroke", mix("sky_bottom")); el.setAttribute("stroke-width", "1.5"); });
+      svg.style.setProperty("--pulse", c); document.getElementById("dcDot").style.background = c;
       document.getElementById("dcTime").textContent = SLOTS[slot];
-      document.getElementById("dcVal").textContent = v === null ? "No data" : `${fmt(v)} gCO₂/kWh${v === lo ? ", cleanest" : v === hi ? ", most intensive" : ""}`;
-      document.getElementById("dcDot").style.background = c;
-      document.getElementById("dcMark").style.left = `${((slot + 0.5) / 48) * 100}%`;
+      document.getElementById("dcVal").textContent = v === null ? "No data" : fmt(v);
+      document.getElementById("dcNote").textContent = v === lo ? "cleanest of the day" : v === hi ? "most intensive of the day" : "average at this time";
+      bar.setAttribute("aria-valuenow", slot); bar.setAttribute("aria-valuetext", `${SLOTS[slot]}, ${v === null ? "no data" : fmt(v) + " gCO₂/kWh"}`);
     }
   }
   function frame(now) {
-    if (!playing) return;
-    t += Math.max(0, now - last) / 500; last = now;  // 2 half-hours per second; the first frame can predate the click
-    if (t >= 48) { t = rest; paint(); setPlaying(false); return; }
-    paint(); dcRaf = requestAnimationFrame(frame);
+    if (!dc.playing) return;
+    dcRaf = requestAnimationFrame(frame);
+    if (now - drawn < 32) return;  // about 30 frames a second is smooth enough and light on the battery
+    dc.t = (dc.t + Math.min(100, Math.max(0, now - last)) / 500) % 48;  // 2 half-hours a second; no jump after a hidden tab
+    last = drawn = now; paint();
   }
-  if (svg.setCurrentTime) svg.setCurrentTime(3.6);  // energy already spread along the line while at rest
-  paint(); setPlaying(false);
+  function setPlaying(p) {
+    dc.playing = p; btn.innerHTML = (p ? PAUSE : PLAY) + (p ? "Pause" : "Play");
+    if (svg.pauseAnimations) p ? svg.unpauseAnimations() : svg.pauseAnimations();
+    cancelAnimationFrame(dcRaf); if (p) { last = performance.now(); dcRaf = requestAnimationFrame(frame); }
+  }
+  const seek = (e) => { const r = bar.getBoundingClientRect(); dc.t = Math.min(47.99, Math.max(0, ((e.clientX - r.left) / r.width) * 48)); paint(); };
+  bar.onpointerdown = (e) => { bar.setPointerCapture(e.pointerId); seek(e); };
+  bar.onpointermove = (e) => { if (e.buttons) seek(e); };
+  bar.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!d) return;
+    e.preventDefault(); dc.t = (Math.floor(dc.t) + d + 48) % 48; paint(); };
+  btn.onclick = () => setPlaying(!dc.playing);
+  if (svg.setCurrentTime) svg.setCurrentTime(5.6);  // energy already spread along the line on the first frame
+  paint(); setPlaying(dc.playing);
 }
+const PAUSE = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1"/><rect x="9" y="3" width="3" height="10" rx="1"/></svg>';
+const PLAY = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M5 3.2v9.6c0 .4.4.6.7.4l7-4.8c.3-.2.3-.6 0-.8l-7-4.8c-.3-.2-.7 0-.7.4z"/></svg>';
 
 /* ---------- navigation: ask Streamlit to open another page ---------- */
 const go = (nav) => send("streamlit:setComponentValue", { value: { nav, t: Date.now() }, dataType: "json" });
@@ -314,10 +328,23 @@ function build() {
   const vsTxt = !vt || vt.pct === null ? "No typical value for this time" : Math.abs(vt.pct) < 1 ? `In line with the ${esc(vt.slot)} average`
     : `<span class="${tone(vt.pct)}">${fmt(Math.abs(vt.pct))}% ${vt.pct < 0 ? "below" : "above"}</span> the ${esc(vt.slot)} average of ${fmt(vt.typical)}`;
   const fuels = Object.entries(D.mix).slice(0, 7), top = fuels.length ? fuels[0][1] : 1;
-  const stat = (label, value, unit, sub) => `<article class="card stat"><div class="k">${label}</div><div class="v num">${value}${unit ? `<small>${unit}</small>` : ""}</div><div class="c num">${sub}</div></article>`;
+  const stat = (label, value, unit, sub) => `<article class="stat"><div class="k">${label}</div><div class="v num">${value}${unit ? `<small>${unit}</small>` : ""}</div><div class="c num">${sub}</div></article>`;
   const fact = (label, small, value) => `<li><span>${label}<small>${small}</small></span><b>${value}</b></li>`;
 
   page.innerHTML = `
+  <section class="hero" aria-label="A typical day on the grid">
+    <svg id="dayScene" viewBox="0 0 1200 440" preserveAspectRatio="xMidYMax slice" role="img"
+      aria-label="Illustration: day turns to night over a wind farm by the sea. Energy flows along the power line to a village, coloured by the average carbon intensity for the time of day."></svg>
+    <div class="hero-copy"><h1>When Britain’s electricity is cleanest</h1><p>Average carbon intensity through the day, ${esc(shortYear(first))} to ${esc(shortYear(last))}</p></div>
+    <div class="dc-read">
+      <span class="t" id="dcTime">00:00</span>
+      <span class="v"><i id="dcDot"></i><b><span id="dcVal" style="display:inline;color:inherit;font-size:inherit">–</span> gCO₂/kWh</b><span id="dcNote"></span></span>
+      <div class="dc-time"><div class="dc-bar" id="dcBar" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="0" aria-valuemax="47"><b id="dcMark"></b></div>
+        <div class="dc-axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div></div>
+      <button type="button" class="btn play" id="dcPlay">Pause</button>
+    </div>
+  </section>
+
   <section class="stats" aria-label="Headline figures">
     ${stat("Period average", fmt(k.mean), "gCO₂/kWh", `Median ${fmt(k.median)}, from ${fmt(k.n)} half-hours`)}
     ${stat("Latest half-hour", fmt(L.value), "gCO₂/kWh", vsTxt)}
@@ -371,17 +398,6 @@ function build() {
   <section class="grid" id="explore">
     <header class="section"><h2>Explore the period</h2><p>${esc(longDay(first))} to ${esc(longDay(last))}. Every number comes from the stored data.</p></header>
 
-    <section class="card s12 daycycle" aria-label="Illustration of a typical day on the grid">
-      <svg id="dayScene" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMax slice" role="img"
-        aria-label="A landscape with wind turbines, solar panels and power lines to a town. The colour of the energy on the line shows the average carbon intensity for the time of day."></svg>
-      <div class="dc-read" aria-live="off">
-        <span class="t" id="dcTime">00:00</span>
-        <span class="v"><i id="dcDot"></i><span id="dcVal">–</span></span>
-        <div class="dc-bar" id="dcBar"><b id="dcMark"></b></div>
-        <div class="seg"><button type="button" id="dcPlay">Play one day</button></div>
-      </div>
-    </section>
-
     <section class="card s12">
       <div class="head"><div><h2>Daily carbon intensity</h2><p>Drag the slider to zoom. The band runs from each day’s lowest to highest half-hour</p></div>
         <div class="tools"><div class="seg" id="segTrend"></div><div class="seg" id="segBand"></div></div></div>
@@ -428,7 +444,7 @@ function build() {
   requestAnimationFrame(postHeight);
 }
 
-/* Carbon clock: neutral bars from a zero baseline, only the cleanest and the most intensive carry colour. */
+/* Carbon clock: bars from a zero baseline, coloured on the same scale as the day strip. */
 function drawBars() {
   const slots = D.clocks[view.day];
   let vals, labels;
@@ -451,7 +467,7 @@ function drawBars() {
     yAxis: { type: "value", min: 0, splitNumber: 3, axisLabel: tick(), splitLine: { lineStyle: { color: T.grid } } },
     series: [{ type: "bar", barCategoryGap: "24%",
       data: vals.map((v, i) => { const c = i === best ? T.accent : i === worst ? T.dirty : null;
-        return { value: v, itemStyle: { color: c || T.bar, borderRadius: [3, 3, 0, 0] },
+        return { value: v, itemStyle: { color: v === null ? T.bar : scaleColor(v, lo, hi), borderRadius: [4, 4, 0, 0] },
           label: { show: !!c, position: "top", distance: 6, formatter: () => fmt(v), color: c || T.text, fontFamily: T.font, fontSize: 13, fontWeight: 500 } }; }) }] }, { notMerge: true });
 }
 
@@ -496,7 +512,7 @@ function drawTrend() {
                   areaStyle: { color: T.bar + "40" }, tooltip: { show: false } });
   }
   if (state.trend !== "Median") series.push({ name: "Mean", type: "line", data: dd.mean, showSymbol: false, smooth: 0.2,
-    lineStyle: { width: 1.5, color: T.text }, itemStyle: { color: T.text },
+    lineStyle: { width: 2 },
     markPoint: { symbol: "circle", symbolSize: 8, label: { fontSize: 13, fontWeight: 500, fontFamily: T.font, distance: 6, formatter: (p) => fmt(p.value) },
       data: [{ type: "min", name: "Cleanest day", itemStyle: { color: T.accent }, label: { position: "bottom", color: T.accent } },
         { type: "max", name: "Most intensive day", itemStyle: { color: T.dirty }, label: { position: "top", color: T.dirty } }] },
@@ -504,7 +520,9 @@ function drawTrend() {
       data: [{ type: "average", name: "Period mean" }] } });
   if (state.trend !== "Mean") series.push({ name: "Median", type: "line", data: dd.median, showSymbol: false, smooth: 0.25,
     lineStyle: { width: 1.5, color: state.trend === "Both" ? T.text3 : T.text }, itemStyle: { color: T.text3 } });
+  const means = dd.mean.filter((v) => v !== null), mi = series.findIndex((x) => x.name === "Mean");
   chart("trend").setOption({ ...base(),
+    visualMap: mi < 0 ? undefined : { show: false, seriesIndex: mi, dimension: 1, min: Math.min(...means), max: Math.max(...means), inRange: { color: T.scale } },
     grid: { left: 40, right: 72, top: 32, bottom: 64 },
     tooltip: { ...base().tooltip, trigger: "axis", axisPointer: { type: "line", lineStyle: { color: T.text2, type: "dashed" } },
       formatter: (ps) => { const i = ps[0].dataIndex; return `<b>${prettyDay(dd.dates[i])}</b><br>` +

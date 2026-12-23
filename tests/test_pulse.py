@@ -103,10 +103,11 @@ def test_completeness_matches_whole_day_definition(tmp_path):
     assert p["kpi"]["completeness"] == round(frame["actual"].notna().sum() / expected * 100, 1)
 
 
-def test_day_cycle_has_both_scene_palettes_and_a_full_clock(tmp_path):
+def test_day_cycle_has_three_scene_palettes_and_a_full_clock(tmp_path):
     _, p = _payload(tmp_path)
-    day, night = p["theme"]["sceneDay"], p["theme"]["sceneNight"]
-    assert set(day) == set(night) and {"sky_top", "sun", "window", "cloud"} <= set(day)
+    scenes = p["theme"]["scenes"]
+    assert set(scenes) == {"day", "dusk", "night"}
+    assert set(scenes["day"]) == set(scenes["dusk"]) == set(scenes["night"])
     assert len(p["clocks"]["All days"]) == 48  # the illustration cycles through every half-hour
 
 

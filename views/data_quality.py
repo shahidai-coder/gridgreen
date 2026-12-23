@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 
@@ -177,6 +179,6 @@ table(
 lo, hi = ds.frame["interval_start_utc"].min(), ds.frame["interval_start_utc"].max()
 note(
     f"Coverage: {fmt_local(lo)} to {fmt_local(hi)} (UK local half-hour starts). Source tag: "
-    f"<code>{ds.source}</code>."
+    f"<code>{ds.source}</code>. Database file: <code>{Path(ds.db_path).name}</code>."
 )
 footer()

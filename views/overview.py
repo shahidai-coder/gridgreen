@@ -4,11 +4,7 @@ from gridgreen.ui.components import csv_download, footer, get_context, no_data_s
 from gridgreen.ui.pulse import build_payload, grid_pulse, nav_target
 
 ctx = get_context()
-topbar(
-    "When Britain’s electricity is cleanest",
-    ctx,
-    "Carbon intensity for every half-hour in the selected period, and the generation mix behind it.",
-)
+topbar("Overview", ctx, show_title=ctx is None)  # with data, the scene carries the headline
 if ctx is None:
     no_data_state()
     footer()

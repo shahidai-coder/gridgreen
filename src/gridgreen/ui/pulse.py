@@ -327,8 +327,7 @@ def build_payload(
             "fuels": p.FUEL_COLORS,
             "font": theme.FONT_STACK,
             "mono": theme.MONO_STACK,
-            "sceneDay": theme.LIGHT.SCENE,
-            "sceneNight": theme.DARK.SCENE,
+            "scenes": theme.SCENES,
         },
     }
 

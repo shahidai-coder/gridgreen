@@ -49,7 +49,6 @@ class Palette:
     DEMO_BG: str
     DEMO_BORDER: str
     DEMO_TEXT: str
-    SCENE: dict
     FUEL_COLORS: dict
     INTENSITY_SCALE: list
 
@@ -58,14 +57,14 @@ class Palette:
 # Design choices for readability, not official NESO colours.
 LIGHT = Palette(
     name="light",
-    CANVAS="#FAFAFA",
+    CANVAS="#F5F5F6",
     SURFACE="#FFFFFF",
-    SURFACE_2="#F1F1F2",
+    SURFACE_2="#EDEDEF",
     BORDER="#E6E6E8",
     GRID="#EEEEEF",
     TEXT="#171717",
     TEXT_2="#525252",
-    TEXT_3="#6B6B70",
+    TEXT_3="#66666B",
     ACCENT="#17705D",
     ON_ACCENT="#FFFFFF",
     ACCENT_BG="#E3F1ED",
@@ -78,22 +77,6 @@ LIGHT = Palette(
     DEMO_BG="#FBF1E6",
     DEMO_BORDER="#EBCFAE",
     DEMO_TEXT="#7A3A12",
-    SCENE={
-        "sky_top": "#B7CCD3",
-        "sky_bottom": "#ECE7DA",
-        "sun": "#F6E3B0",
-        "hill_back": "#A8BDB4",
-        "hill_mid": "#7C9D91",
-        "hill_front": "#4B7266",
-        "tree": "#38594F",
-        "trunk": "#4A4640",
-        "turbine": "#FFFFFF",
-        "turbine_edge": "#8C9A98",
-        "building": "#CDD0CA",
-        "window": "#9FB0AF",
-        "panel": "#2B3B45",
-        "cloud": "#F4F5F2",
-    },
     FUEL_COLORS={
         "wind": "#17705D",
         "nuclear": "#5B7C99",
@@ -120,13 +103,13 @@ LIGHT = Palette(
 DARK = Palette(
     name="dark",
     CANVAS="#141415",
-    SURFACE="#19191B",
-    SURFACE_2="#242426",
-    BORDER="#2B2B2E",
-    GRID="#252528",
+    SURFACE="#1C1C1E",
+    SURFACE_2="#29292C",
+    BORDER="#2E2E31",
+    GRID="#29292C",
     TEXT="#EDEDED",
     TEXT_2="#A6A6AB",
-    TEXT_3="#8C8C92",
+    TEXT_3="#909096",
     ACCENT="#5FBFA6",
     ON_ACCENT="#0E1F1A",
     ACCENT_BG="#1C2E29",
@@ -139,22 +122,6 @@ DARK = Palette(
     DEMO_BG="#2B2018",
     DEMO_BORDER="#573A24",
     DEMO_TEXT="#F0C9A8",
-    SCENE={
-        "sky_top": "#0D151A",
-        "sky_bottom": "#22343A",
-        "sun": "#E8E3CF",
-        "hill_back": "#1D2E30",
-        "hill_mid": "#172526",
-        "hill_front": "#101B1B",
-        "tree": "#1E3330",
-        "trunk": "#2B2A27",
-        "turbine": "#C9D2D0",
-        "turbine_edge": "#6C7C7B",
-        "building": "#1B282B",
-        "window": "#F0C987",
-        "panel": "#0A1216",
-        "cloud": "#2A3A3F",
-    },
     FUEL_COLORS={
         "wind": "#5FBFA6",
         "nuclear": "#7C9CB8",
@@ -177,6 +144,63 @@ DARK = Palette(
         [1.0, "#D2622F"],
     ],
 )
+
+
+# The Overview's day scene has three lights instead of the two page themes, blended by the height of the sun.
+# White text sits on sky_top and sky_mid, so both stay dark enough for it in all three (tested).
+SCENES = {
+    "day": {
+        "sky_top": "#28586A",
+        "sky_mid": "#41778A",
+        "sky_low": "#D8DCC8",
+        "sun": "#FFF3CF",
+        "sea": "#6FA0A3",
+        "hill_back": "#7FA596",
+        "hill_mid": "#4F8170",
+        "hill_front": "#2C5B4D",
+        "metal": "#F7F8F4",
+        "wire": "#E3EBE2",
+        "house": "#E9E4D6",
+        "roof": "#9C5B3E",
+        "window": "#7C97A0",
+        "panel": "#1E3A4C",
+        "cloud": "#F1F3EC",
+    },
+    "dusk": {
+        "sky_top": "#22344A",
+        "sky_mid": "#645468",
+        "sky_low": "#EFA267",
+        "sun": "#FFD9A0",
+        "sea": "#8C6A66",
+        "hill_back": "#6A5A66",
+        "hill_mid": "#40474F",
+        "hill_front": "#1F2E33",
+        "metal": "#F3DCC6",
+        "wire": "#E2BFA6",
+        "house": "#8D7468",
+        "roof": "#4E3A3A",
+        "window": "#FFD38A",
+        "panel": "#1B2836",
+        "cloud": "#D79A84",
+    },
+    "night": {
+        "sky_top": "#0A131B",
+        "sky_mid": "#10222D",
+        "sky_low": "#23434D",
+        "sun": "#E9E6D8",
+        "sea": "#17323C",
+        "hill_back": "#16303A",
+        "hill_mid": "#10252C",
+        "hill_front": "#0A191E",
+        "metal": "#A9BABC",
+        "wire": "#6F898D",
+        "house": "#1C2F36",
+        "roof": "#122128",
+        "window": "#FFCF7A",
+        "panel": "#0C1A22",
+        "cloud": "#25404A",
+    },
+}
 
 
 def is_dark() -> bool:
@@ -237,7 +261,7 @@ def _template(p: Palette) -> go.layout.Template:
                 xanchor="left",
                 y=0.97,
                 yanchor="top",
-                pad=dict(l=20, t=4),
+                pad=dict(l=24, t=8),
             ),
             paper_bgcolor=p.SURFACE,
             plot_bgcolor=p.SURFACE,
@@ -256,7 +280,7 @@ def _template(p: Palette) -> go.layout.Template:
                 font=dict(size=12, color=p.TEXT_2),
                 bgcolor="rgba(0,0,0,0)",
             ),
-            margin=dict(l=20, r=24, t=80, b=20),
+            margin=dict(l=24, r=24, t=88, b=24),
             hovermode="x unified",
         )
     )
@@ -321,7 +345,7 @@ html, body, .stApp, .stApp p, .stApp span, .stApp div, .stApp label, .stApp li, 
 .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp li, [data-testid="stWidgetLabel"] p {{ color: {p.TEXT}; }}
 /* Top padding leaves room for Streamlit's toolbar, which is taller on Community Cloud than locally. */
 .block-container {{ padding: 80px 32px 48px; max-width: 1360px; }}
-.stApp h1 {{ font-size: 32px !important; font-weight: 500 !important; line-height: 1.15; letter-spacing: 0; }}
+.stApp h1 {{ font-size: 36px !important; font-weight: 500 !important; line-height: 1.15; letter-spacing: 0; }}
 .stApp h2 {{ font-size: 20px !important; font-weight: 500 !important; line-height: 1.3; letter-spacing: 0; margin-top: 16px; }}
 .stApp h3 {{ font-size: 18px !important; font-weight: 500 !important; line-height: 1.3; letter-spacing: 0; padding: 24px 0 12px; }}
 .stApp p, .stApp li {{ font-size: 15px; line-height: 24px; }}
@@ -388,25 +412,27 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavLink"][aria-current="
 .stApp [data-testid="stCheckbox"] label:has(input[role="switch"]) > div:first-of-type {{ background: {p.BAR}; }}
 .stApp [data-testid="stCheckbox"] label:has(input[role="switch"]:checked) > div:first-of-type {{ background: {p.ACCENT}; }}
 .stApp [data-testid="stSlider"] [data-rac]:has(> div > input[type="range"]) {{ background: {p.TEXT}; }}
-div[data-testid="stExpander"] details {{ border-radius: 12px; border-color: {p.BORDER}; background: {p.SURFACE}; }}
+div[data-testid="stExpander"] details {{ border-radius: 16px; border-color: transparent; background: {p.SURFACE}; }}
 :focus-visible {{ outline: 2px solid {p.ACCENT} !important; outline-offset: 2px; }}
 
 /* ---------- filter bar and page header ---------- */
-.st-key-gg_toolbar {{ margin-bottom: 16px; }}
-.gg-db {{ color: {p.TEXT_3}; font-size: 13px; line-height: 20px; text-align: right; }}
-[data-testid="stMarkdownContainer"]:has(> .gg-db) {{ margin-bottom: 0; }}
-.gg-topbar {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 32px;
-  margin-bottom: 24px; }}
+.st-key-gg_toolbar {{ margin-bottom: 8px; }}
+.st-key-gg_toolbar button[kind="secondary"] {{ background: transparent !important; border-color: transparent !important; padding: 0 12px !important; }}
+.st-key-gg_toolbar button[kind="secondary"] p {{ color: {p.TEXT_2} !important; }}
+.st-key-gg_toolbar button[kind="secondary"]:hover {{ background: {p.SURFACE} !important; }}
+[data-testid="stMarkdownContainer"]:has(> .gg-meta) {{ margin-bottom: 0; }}
+.gg-topbar {{ margin: 8px 0 24px; }}
 .stApp .gg-topbar h1 {{ margin: 0; padding: 0; }}
-.stApp .gg-topbar .gg-lead {{ color: {p.TEXT_2}; font-size: 15px; line-height: 24px; margin: 8px 0 0; max-width: 72ch; }}
+.stApp .gg-topbar .gg-lead {{ color: {p.TEXT_2}; font-size: 16px; line-height: 24px; margin: 8px 0 0; max-width: 72ch; }}
 .gg-meta {{ color: {p.TEXT_3}; font-size: 13px; line-height: 20px; text-align: right; font-variant-numeric: tabular-nums; }}
 .gg-meta .gg-period {{ color: {p.TEXT_2}; }}
 .gg-dot {{ width: 8px; height: 8px; border-radius: 50%; background: {p.ACCENT}; display: inline-block; margin-right: 8px; }}
 .gg-dot.warn {{ background: {p.WARNING}; }} .gg-dot.bad {{ background: {p.ERROR}; }}
 
 /* ---------- stat cards: a label, a figure and what it compares to ---------- */
-.gg-kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); gap: 16px; margin-bottom: 16px; }}
-.gg-kpi {{ background: {p.SURFACE}; border: 1px solid {p.BORDER}; border-radius: 12px; padding: 20px; min-width: 0; }}
+.gg-kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); background: {p.SURFACE}; border-radius: 16px;
+  overflow: hidden; margin-bottom: 16px; }}
+.gg-kpi {{ padding: 24px; min-width: 0; box-shadow: -1px -1px 0 {p.BORDER}; }}  /* hairlines between cells; the outer ones are clipped */
 .gg-kpi-label {{ color: {p.TEXT_2}; font-size: 14px; line-height: 20px; }}
 .gg-kpi-value {{ font-size: 28px; font-weight: 500; color: {p.TEXT}; line-height: 32px; margin-top: 8px; font-variant-numeric: tabular-nums; }}
 .gg-kpi-value small {{ font-size: 14px; font-weight: 400; color: {p.TEXT_3}; margin-left: 6px; }}
@@ -414,7 +440,7 @@ div[data-testid="stExpander"] details {{ border-radius: 12px; border-color: {p.B
 .gg-kpi-sub {{ color: {p.TEXT_3}; font-size: 13px; line-height: 20px; margin-top: 8px; }}
 
 /* ---------- tables, charts, notes ---------- */
-.gg-table {{ background: {p.SURFACE}; border: 1px solid {p.BORDER}; border-radius: 12px; overflow: auto; margin-bottom: 8px; }}
+.gg-table {{ background: {p.SURFACE}; border-radius: 16px; overflow: auto; margin-bottom: 8px; }}
 .stApp .gg-table table {{ width: 100%; border-collapse: collapse; margin: 0; font-size: 14px; line-height: 20px; }}
 .stApp .gg-table th, .stApp .gg-table td {{ border: 0; border-bottom: 1px solid {p.BORDER}; padding: 8px 16px; text-align: left; vertical-align: top;
   color: {p.TEXT}; white-space: nowrap; font-variant-numeric: tabular-nums; }}
@@ -424,11 +450,11 @@ div[data-testid="stExpander"] details {{ border-radius: 12px; border-color: {p.B
 .stApp .gg-table .num {{ text-align: right; }}
 .stApp .gg-table .wide {{ white-space: normal; min-width: 360px; overflow-wrap: anywhere; }}
 [data-testid="stPlotlyChart"] .main-svg {{ background: transparent !important; }}
-[data-testid="stPlotlyChart"] {{ background: {p.SURFACE}; border: 1px solid {p.BORDER}; border-radius: 12px; overflow: hidden; }}
+[data-testid="stPlotlyChart"] {{ background: {p.SURFACE}; border-radius: 16px; overflow: hidden; }}
 .stApp p.gg-note {{ color: {p.TEXT_2}; font-size: 14px; line-height: 22px; max-width: 80ch; margin: 0 0 8px; }}
 .gg-demo {{ background: {p.DEMO_BG}; border: 1px solid {p.DEMO_BORDER}; color: {p.DEMO_TEXT}; border-radius: 12px;
   padding: 12px 16px; font-size: 14px; line-height: 20px; margin-bottom: 16px; }}
-.gg-empty {{ background: {p.SURFACE}; border: 1px solid {p.BORDER}; border-radius: 12px; padding: 24px; }}
+.gg-empty {{ background: {p.SURFACE}; border-radius: 16px; padding: 24px; }}
 .stApp .gg-empty h3 {{ margin: 0 0 8px; padding: 0; }}
 .stApp .gg-empty p {{ color: {p.TEXT_2}; margin: 0; max-width: 72ch; }}
 .gg-footer {{ color: {p.TEXT_3}; font-size: 13px; line-height: 20px; border-top: 1px solid {p.BORDER}; margin-top: 32px; padding-top: 16px; }}
@@ -436,8 +462,8 @@ div[data-testid="stExpander"] details {{ border-radius: 12px; border-color: {p.B
 @media (max-width: 760px) {{
   .block-container {{ padding: 72px 16px 32px; }}
   .stApp h1 {{ font-size: 28px !important; }}
-  .gg-meta, .gg-db {{ text-align: left; }}
-  .gg-kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }}
+  .gg-meta {{ text-align: left; }}
+  .gg-kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
   .gg-kpi {{ padding: 16px; }}
   .gg-kpi-value {{ font-size: 24px; }}
 }}
