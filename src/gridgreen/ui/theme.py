@@ -463,6 +463,10 @@ div[data-testid="stExpander"] details {{ border-radius: 16px; border-color: tran
   .block-container {{ padding: 72px 16px 32px; }}
   .stApp h1 {{ font-size: 28px !important; }}
   .gg-meta {{ text-align: left; }}
+  /* Phones: Reset filters and Dark mode share one row, so the first chart starts higher. */
+  .st-key-gg_toolbar [data-testid="stHorizontalBlock"] {{ flex-direction: row; flex-wrap: wrap; gap: 8px; }}
+  .st-key-gg_toolbar [data-testid="stColumn"] {{ min-width: 0; flex: 1 1 100%; }}
+  .st-key-gg_toolbar [data-testid="stColumn"]:nth-child(2), .st-key-gg_toolbar [data-testid="stColumn"]:nth-child(3) {{ flex: 1 1 40%; }}
   .gg-kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
   .gg-kpi {{ padding: 16px; }}
   .gg-kpi-value {{ font-size: 24px; }}

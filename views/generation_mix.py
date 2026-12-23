@@ -61,7 +61,7 @@ with left:
         charts.mean_share_bars(
             f[[f"share_{x}" for x in selected]].mean().rename(lambda c: c.removeprefix("share_")),
             "Average share in period",
-        ),
+        ).update_layout(height=534),  # same bottom edge as the fuel picker and scatter plot beside it
         width="stretch",
         theme=None,
     )
