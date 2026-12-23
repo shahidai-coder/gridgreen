@@ -110,7 +110,7 @@ def test_day_cycle_has_both_scene_palettes_and_a_full_clock(tmp_path):
     assert len(p["clocks"]["All days"]) == 48  # the illustration cycles through every half-hour
 
 
-def test_bento_payload_parts(tmp_path):
+def test_overview_payload_parts(tmp_path):
     frame, p = _payload(tmp_path)
     a = frame.dropna(subset=["actual"])
     w = p["weekdays"]
@@ -120,7 +120,7 @@ def test_bento_payload_parts(tmp_path):
     assert abs(p["groups"]["zero_carbon"] - a["share_zero_carbon"].mean()) < 0.06
     assert p["best_day_mean"] == round(min(v for v in p["daily"]["mean"] if v is not None))
     assert set(p["fuel_r"]) <= set(p["mix"]) and all(-1 <= r <= 1 for r in p["fuel_r"].values())
-    assert {"ink", "onInk", "bright", "onBright"} <= set(p["theme"])
+    assert {"accent", "dirty", "bar", "mono"} <= set(p["theme"])
 
 
 def test_nav_target_opens_known_pages_once():

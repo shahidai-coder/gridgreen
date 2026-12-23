@@ -228,7 +228,7 @@ approximate 95% intervals per hour."""),
 hp = profile(a, by=["day_type", "hour"])
 import plotly.graph_objects as go
 fig = go.Figure()
-for name, colour in (("Weekday", "#16845B"), ("Weekend", "#2B8CBE")):
+for name, colour in (("Weekday", "#85858B"), ("Weekend", "#17705D")):
     d = hp[hp["day_type"] == name]
     fig.add_trace(go.Scatter(x=d["hour"], y=d["mean"], name=f"{name} mean", line=dict(color=colour, width=2.4),
                              error_y=dict(type="data", symmetric=False, array=d["ci_high"] - d["mean"],

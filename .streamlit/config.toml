@@ -1,15 +1,17 @@
 [theme]
-# Must match EMERALD / CANVAS / SURFACE / TEXT in src/gridgreen/ui/theme.py (checked by tests/test_theme.py).
-base = "light"
-primaryColor = "#477510"
-backgroundColor = "#EDEFEA"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#1E231F"
+# GridGreen opens in dark mode, so Streamlit's own widgets start from the dark palette.
+# Must match DARK in src/gridgreen/ui/theme.py (checked by tests/test_theme.py).
+base = "dark"
+primaryColor = "#5FBFA6"
+backgroundColor = "#141415"
+secondaryBackgroundColor = "#19191B"
+textColor = "#EDEDED"
 font = "sans serif"
 
 [server]
 headless = true
 runOnSave = false
+enableStaticServing = true  # serves static/*.woff2 (IBM Plex), so no font CDN is needed
 
 [browser]
 gatherUsageStats = false

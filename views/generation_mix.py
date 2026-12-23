@@ -6,7 +6,6 @@ from gridgreen.analytics import fuel_correlations, generation_share_series
 from gridgreen.config import FOSSIL_FUELS, ZERO_CARBON_FUELS
 from gridgreen.transform import fuel_columns
 from gridgreen.ui import charts
-from gridgreen.ui.banners import page_banner
 from gridgreen.ui.components import (
     csv_download,
     empty_state,
@@ -15,16 +14,16 @@ from gridgreen.ui.components import (
     no_data_state,
     note,
     plot,
+    table,
     topbar,
 )
 
 ctx = get_context()
-topbar("Generation Mix", ctx)
+topbar("Generation mix", ctx, "Each fuel’s share of generation, and how it moves with carbon intensity.")
 if ctx is None:
     no_data_state()
     footer()
     st.stop()
-page_banner("mix")
 f = ctx.frame
 cols = fuel_columns(f)
 with_gen = f.dropna(subset=["fuels_reported"]) if "fuels_reported" in f else f.iloc[0:0]
@@ -42,7 +41,9 @@ note(
 )
 
 c1, c2 = st.columns([3, 1])
-selected = c1.pills("Fuels shown", fuels, selection_mode="multi", default=fuels, key="gg_gm_fuels")
+selected = c1.pills(
+    "Fuels shown", fuels, selection_mode="multi", default=fuels, format_func=str.capitalize, key="gg_gm_fuels"
+)
 res = c2.segmented_control(
     "Resolution", ["Daily", "Weekly", "Monthly"], default="Daily", required=True, key="gg_gm_res"
 )
@@ -69,6 +70,7 @@ with right:
         "Compare a fuel with intensity",
         selected,
         index=selected.index("wind") if "wind" in selected else 0,
+        format_func=str.capitalize,
         key="gg_gm_scatter",
     )
     plot(charts.share_scatter(f, f"share_{fuel}"), width="stretch", theme=None)
@@ -79,16 +81,16 @@ lc, rc = st.columns([3, 2])
 with lc:
     plot(charts.correlation_bars(corr), width="stretch", theme=None)
 with rc:
-    st.dataframe(
-        corr,
-        hide_index=True,
-        column_config={
-            "fuel": "Fuel or group",
-            "pearson_r": st.column_config.NumberColumn("Pearson r", format="%.2f"),
-            "spearman_rho": st.column_config.NumberColumn("Spearman ρ", format="%.2f"),
-            "mean_share": st.column_config.NumberColumn("Mean share (%)", format="%.1f"),
-            "n": "Half-hours",
+    table(
+        corr.assign(fuel=corr["fuel"].str.replace("_", " ").str.capitalize()),
+        {
+            "fuel": ("Fuel or group", None),
+            "pearson_r": ("Pearson r", "{:.2f}"),
+            "spearman_rho": ("Spearman ρ", "{:.2f}"),
+            "mean_share": ("Mean share (%)", "{:.1f}"),
+            "n": ("Half-hours", "{:,.0f}"),
         },
+        max_height=640,
     )
     note(
         f"Zero-carbon group: {', '.join(ZERO_CARBON_FUELS)}. Fossil group: {', '.join(FOSSIL_FUELS)} "

@@ -4,231 +4,129 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GridGreen overview</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="echarts.min.js"></script>
 <style>
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: swap; src: url("../../app/static/IBMPlexSans-Regular.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Sans"; font-weight: 500; font-display: swap; src: url("../../app/static/IBMPlexSans-Medium.woff2") format("woff2"); }
+  @font-face { font-family: "IBM Plex Mono"; font-weight: 400; font-display: swap; src: url("../../app/static/IBMPlexMono-Regular.woff2") format("woff2"); }
   /* Colours are injected from theme.py at render time (applyTheme); these are only fallbacks. */
-  :root { --bg:#EDEFEA; --surface:#FFFFFF; --surface2:#F2F4EF; --border:#E1E5DC; --text:#1E231F; --text2:#565E54;
-          --accent:#477510; --accent2:#6A4FB8; --on-accent:#FFFFFF; --low-bg:#E6F5C0; --low-text:#365708;
-          --yellow:#FFF1C9; --yellow-text:#5B4710; --error:#C9473F; --selected:#E2ECFB; --high-bg:#FDEEEE; --high-text:#8A2E2E;
-          --ink:#23282F; --on-ink:#FFFFFF; --bright:#D4F25E; --on-bright:#1E231F;
-          --shadow: 0 1px 2px rgba(22,33,58,.04), 0 10px 28px rgba(22,33,58,.07);
-          --font: Poppins, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  :root { --bg:#141415; --surface:#19191B; --surface2:#242426; --border:#2B2B2E; --text:#EDEDED; --text2:#A6A6AB; --text3:#8C8C92;
+          --accent:#5FBFA6; --accent-bg:#1C2E29; --dirty:#E17F4E; --bar:#5C5C63; --button:#EDEDED; --on-button:#171717;
+          --font: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+          --ease: cubic-bezier(.22,1,.36,1); }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
-  button { font-family: var(--font); }
-  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/20px var(--font); -webkit-font-smoothing: antialiased; }
+  h2, h3, p { margin: 0; }
+  h2 { font-size: 16px; line-height: 24px; font-weight: 500; }
+  button { font: 400 14px/20px var(--font); color: var(--text); cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--text3); font-size: 13px; }
+  .good { color: var(--accent); } .bad { color: var(--dirty); }
 
-  /* ---------- the board: one white panel holding tinted tiles ---------- */
-  .board { background: var(--surface); border: 1px solid var(--border); border-radius: 32px; padding: 22px 24px 24px;
-           box-shadow: var(--shadow); display: grid; gap: 16px; }
-  .bar-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-  .circles { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 3px; }
-  .ibtn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface);
-          color: var(--text); display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s; }
-  .circles .ibtn + .ibtn { margin-left: -6px; }
-  .ibtn:hover { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-  .source { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 999px; padding: 4px 6px 4px 4px; }
-  .source .logo { width: 38px; height: 38px; border-radius: 50%; background: var(--bright); color: var(--on-bright); display: grid; place-items: center; }
-  .source b { display: block; font-size: 13px; font-weight: 600; line-height: 1.2; }
-  .source small { color: var(--text2); font-size: 11.5px; }
-  .source .ghost { width: 34px; height: 34px; border: 0; background: transparent; border-radius: 50%; color: var(--text); display: grid; place-items: center; cursor: pointer; }
-  .source .ghost:hover { background: var(--surface2); }
-  .spacer { flex: 1; }
-  .hello { display: flex; align-items: center; gap: 10px; }
-  .hello b { display: block; font-weight: 600; font-size: 14px; }
-  .hello small { color: var(--text2); font-size: 12px; }
-  .datepill { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 999px; padding: 5px 14px 5px 5px; font-size: 13.5px; font-weight: 500; }
-  .datepill i { width: 32px; height: 32px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-style: normal; }
-
-  .title-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 6px 2px 4px; }
-  .title { display: flex; align-items: center; gap: 14px; }
-  .title h1 { margin: 0; line-height: 1; letter-spacing: -0.035em; }
-  .title h1 span { display: block; font-weight: 300; font-size: clamp(22px, 3vw, 32px); color: var(--text2); margin-bottom: 4px; }
-  .title h1 strong { display: block; font-weight: 600; font-size: clamp(32px, 4.6vw, 48px); }
-  .mark { position: relative; width: 66px; height: 66px; border-radius: 50%; background: var(--bright); color: var(--on-bright); display: grid; place-items: center; flex: none; }
-  .mark button { position: absolute; right: -14px; bottom: -6px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface);
-                 background: var(--ink); color: var(--on-ink); display: grid; place-items: center; cursor: pointer; padding: 0; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .chipbox { display: inline-flex; align-items: center; gap: 10px; background: var(--surface2); border-radius: 999px; padding: 6px 16px 6px 6px; font-size: 13px; font-weight: 500; }
-  .chipbox i { width: 34px; height: 34px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-style: normal; }
-  .cta { display: inline-flex; align-items: center; gap: 12px; background: var(--ink); color: var(--on-ink); border: 0; border-radius: 999px;
-         padding: 6px 6px 6px 20px; font: 500 14px/1 var(--font); cursor: pointer; }
-  .cta i { width: 34px; height: 34px; border-radius: 50%; background: var(--surface); color: var(--text); display: grid; place-items: center; font-style: normal; }
-
-  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
-  @media (max-width: 1100px) { .tile { padding: 14px; } .metric b, .now-head .v b, .cov b { font-size: 28px; } .avg .split b { font-size: 24px; } .avg .split > div { padding: 12px 14px; } .avg .top { padding: 14px; } }
-  .col { display: grid; gap: 16px; align-content: start; min-width: 0; }
-  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
-  .tile { background: var(--surface2); border-radius: 24px; padding: 16px 18px; min-width: 0; position: relative; overflow: hidden; }
-  .tile.flat { background: var(--surface); border: 1px solid var(--border); }
-  .lbl { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; }
-  .lbl::before { content: ""; width: 16px; height: 16px; border-radius: 5px; background: var(--bright); flex: none; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .up { display: inline-flex; align-items: center; gap: 3px; background: var(--bright); color: var(--on-bright); border-radius: 999px;
-        padding: 2px 8px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-  .up.soft { background: var(--surface); color: var(--text); }
-  .muted { color: var(--text2); font-size: 11.5px; line-height: 1.35; }
-  .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s12 { grid-column: span 12; }
-
-  /* A: period average */
-  .avg { display: grid; grid-template-rows: auto 1fr auto; padding: 0; }
-  .avg .top { padding: 16px 18px 12px; }
-  .avg .big { font-size: clamp(36px, 4vw, 46px); font-weight: 500; line-height: 1; margin-top: 30px; }
-  .avg .split { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); }
-  .avg .split > div { padding: 14px 18px 16px; }
-  .avg .split > div + div { border-left: 1px solid var(--border); }
-  .avg .split b { display: block; font-size: 30px; font-weight: 500; line-height: 1.1; }
-
-  /* B: carbon clock */
-  .metrics { display: flex; flex-wrap: wrap; gap: 10px 34px; align-items: flex-end; margin: 10px 0 0; }
-  .metric { display: flex; align-items: flex-end; gap: 10px; }
-  .metric small { color: var(--text2); font-size: 12.5px; padding-bottom: 6px; }
-  .metric b { font-size: 34px; font-weight: 500; line-height: 1; }
-  .metric sup { font-size: 11px; font-weight: 500; vertical-align: top; margin-left: 2px; }
-  .zoom { display: grid; gap: 4px; }
-  .zoom button { width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; display: grid; place-items: center; }
-  .zoom button[aria-pressed="true"] { background: var(--surface); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-  .tabs button { font: 500 12.5px/1 var(--font); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 13px; cursor: pointer; }
-  .tabs button[aria-pressed="true"] { background: var(--bright); border-color: var(--bright); color: var(--on-bright); }
-
-  /* C: latest reading */
-  .now-head { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; margin-top: 12px; }
-  .now-head svg { width: 92px; height: 92px; border-radius: 16px; display: block; }
-  .now-head .v { text-align: right; }
-  .now-head .v b { font-size: 34px; font-weight: 500; line-height: 1; }
-  .tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; margin-top: 8px; }
-  .tags span { font-size: 10.5px; background: var(--surface); border-radius: 999px; padding: 2px 8px; }
-  .tags .band { text-transform: capitalize; }
-  .fuels { list-style: none; margin: 8px 0 0; padding: 0; }
-  .fuels li { display: grid; grid-template-columns: 16px 46px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
-  .fuels li:last-child { border-bottom: 0; }
-  .fuels .box { width: 16px; height: 16px; border-radius: 5px; background: var(--surface); border: 1px solid var(--border); display: grid; place-items: center; color: var(--on-ink); }
-  .fuels .box.on { background: var(--ink); border-color: var(--ink); }
-  .fuels .pct { font-size: 13.5px; font-weight: 500; }
-  .fuels .name { overflow: hidden; text-overflow: ellipsis; }
-  .fuels .name { color: var(--text2); text-transform: capitalize; }
-  .more { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--text); font: 600 12px/1 var(--font); cursor: pointer; padding: 6px 0; }
-
-  /* D: tip card with the glossy illustration */
-  .tipcard { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; min-height: 238px; padding: 20px 0 20px 26px; }
-  .tipcard h3 { font-size: clamp(19px, 2vw, 23px); font-weight: 500; line-height: 1.22; margin: 0 0 14px; letter-spacing: -0.01em; }
-  .tipcard p { font-size: 12px; color: var(--text2); margin: 0 0 18px; max-width: 34ch; }
-  .tipcard .acts { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-  .tipcard .small-cta { display: inline-flex; align-items: center; gap: 6px; background: var(--ink); color: var(--on-ink); border: 0; border-radius: 999px; padding: 8px 14px; font: 500 12px/1 var(--font); cursor: pointer; }
-  .tipcard .link { border: 0; background: transparent; color: var(--text2); font: 500 12px/1 var(--font); cursor: pointer; padding: 6px 0; }
-  .tipcard .link:hover { color: var(--text); }
-  .tipcard > svg { width: 100%; height: auto; display: block; }
-
-  /* E: status */
-  .status h3 { font-size: 19px; font-weight: 500; margin: 0; line-height: 1.2; max-width: 14ch; }
-  .status .side { text-align: right; font-size: 11.5px; color: var(--text2); max-width: 20ch; }
-  .status .side b { color: var(--text); }
-  .status .pillrow { display: flex; align-items: center; gap: 10px; background: var(--surface2); border-radius: 999px; padding: 5px 5px 5px 5px; margin-top: 14px; font-size: 12px; }
-  .status .pillrow .v { background: var(--surface); border-radius: 999px; padding: 6px 12px; font-weight: 600; white-space: nowrap; }
-  .status .pillrow span { flex: 1; color: var(--text2); }
-  .status .pillrow button { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text); cursor: pointer; display: grid; place-items: center; }
-
-  /* F: lime zero-carbon card */
-  .lime { background: var(--bright); color: var(--on-bright); display: grid; grid-template-columns: 1fr auto; min-height: 150px; padding: 14px 10px 14px 16px; }
-  .lime .chip { display: inline-block; white-space: nowrap; background: var(--surface); color: var(--text); border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
-  .lime .big { font-size: 30px; font-weight: 500; line-height: 1; }
-  .lime .cap { font-size: 11.5px; font-weight: 500; }
-  .lime svg { height: 128px; width: auto; align-self: end; }
-
-  /* G: weekday lollipops */
-  .lolli { display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; height: 104px; margin-top: 8px; position: relative; }
-  .lolli .c { display: grid; justify-items: center; gap: 6px; height: 100%; grid-template-rows: 1fr auto; }
-  .lolli .track { position: relative; width: 4px; height: 100%; border-radius: 999px; background: var(--border); }
-  .lolli .stem { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 999px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
-  .lolli .dot { position: absolute; left: 50%; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); transform: translate(-50%, 50%); }
-  .lolli .dot.best { width: 16px; height: 16px; background: var(--bright); box-shadow: 0 0 0 3px var(--ink); }
-  .lolli .flag { position: absolute; left: 50%; transform: translateX(-50%); }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .lolli .d { font-size: 11px; color: var(--text2); }
-
-  /* H: coverage */
-  .cov { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; align-items: end; min-height: 150px; padding-bottom: 14px; }
-  .cov svg { width: 76px; height: 120px; display: block; }
-  .cov b { font-size: 34px; font-weight: 500; line-height: 1; }
-  .cov b small { font-size: 15px; font-weight: 400; color: var(--text2); letter-spacing: 0; }
-  .mini b { display: block; font-size: 28px; font-weight: 500; line-height: 1.1; margin-top: 12px; }
-  .mini b small { font-size: 13px; font-weight: 400; color: var(--text2); }
-
-  /* ---------- the explore section, below the board ---------- */
-  .explore { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
-  .explore-head { grid-column: span 12; padding: 4px 4px 0; }
-  .explore-head h2 { font-size: 22px; font-weight: 600; margin: 0; letter-spacing: -0.02em; }
-  .explore-head p { margin: 2px 0 0; color: var(--text2); font-size: 13.5px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 18px 20px; box-shadow: var(--shadow); min-width: 0; }
-  .s7 { grid-column: span 7; } .s8 { grid-column: span 8; }
-  .head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
-  .head h2 { font-size: 16px; font-weight: 600; margin: 0; }
-  .head p { margin: 2px 0 0; color: var(--text2); font-size: 12.5px; }
-  .seg { display: inline-flex; background: var(--surface2); border-radius: 999px; padding: 4px; gap: 2px; }
-  .seg button { font: 500 12.5px/1 var(--font); color: var(--text2); background: transparent; border: 0; border-radius: 999px; padding: 8px 13px; cursor: pointer; }
-  .seg button:hover { color: var(--text); }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+  /* ---------- layout ---------- */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .s3x { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s12 { grid-column: span 12; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; min-width: 0; }
+  .head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+  .head p { margin-top: 4px; color: var(--text3); font-size: 13px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .section { grid-column: span 12; padding-top: 32px; }
+  .section h2 { font-size: 20px; line-height: 28px; }
+  .section p { color: var(--text2); margin-top: 4px; }
   .chart { width: 100%; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 11px; border-radius: 999px; background: var(--low-bg); color: var(--low-text); }
-  .pill.demo { background: var(--high-bg); color: var(--high-text); }
+  .note { color: var(--text3); font-size: 13px; margin-top: 12px; }
+  .empty { padding: 40px; color: var(--text2); }
 
-  .daycycle { padding: 0; position: relative; overflow: hidden; }
-  .daycycle svg { display: block; width: 100%; height: clamp(210px, 26vw, 270px); }
-  .dc-read { position: absolute; top: 14px; left: 14px; background: color-mix(in srgb, var(--surface) 88%, transparent);
-             backdrop-filter: blur(6px); border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px; min-width: 210px; }
-  .dc-read .k { color: var(--text2); font-size: 11.5px; }
-  .dc-read .t { font-size: 24px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
-  .dc-read .v { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .dc-read .v i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
-  .dc-bar { position: relative; height: 6px; border-radius: 999px; margin-top: 8px; }
-  .dc-bar b { position: absolute; top: -3px; width: 4px; height: 12px; border-radius: 2px; background: var(--text); transform: translateX(-2px); }
-  .dc-play { position: absolute; top: 14px; right: 14px; font: 600 12.5px/1 var(--font); color: var(--on-ink); cursor: pointer;
-             background: var(--ink); border: 0; border-radius: 999px; padding: 10px 16px; }
+  /* ---------- controls ---------- */
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg button { color: var(--text2); background: transparent; border: 0; border-radius: 6px; padding: 4px 12px; font-size: 13px; transition: background-color 150ms var(--ease), color 150ms var(--ease); }
+  .seg button:hover { color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--surface2); color: var(--text); font-weight: 500; }
+  .btn { background: var(--button); color: var(--on-button); border: 0; border-radius: 8px; padding: 8px 16px; font-weight: 500; transition: opacity 150ms var(--ease), transform 150ms var(--ease); }
+  .btn:hover { opacity: .88; } .btn:active { transform: scale(.98); }
+  .link { background: transparent; border: 0; padding: 8px 0; color: var(--text2); transition: color 150ms var(--ease); }
+  .link:hover { color: var(--text); }
 
-  .mixwrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; align-items: center; }
-  .mixlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-  .mixlist li { display: grid; grid-template-columns: 12px 70px 1fr 48px; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; }
-  .mixlist li:hover, .mixlist li.on { background: var(--surface2); }
-  .mixlist .dot { width: 10px; height: 10px; border-radius: 50%; }
-  .mixlist .name { text-transform: capitalize; font-size: 13px; }
-  .mixlist .bar { height: 8px; border-radius: 999px; background: var(--surface2); overflow: hidden; }
-  .mixlist .bar i { display: block; height: 100%; border-radius: 999px; width: 0; transition: width 1s cubic-bezier(.2,.7,.2,1); }
-  .mixlist .pct { text-align: right; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
-  .daytitle { font-size: 17px; font-weight: 600; margin: 0; }
-  .stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
-  .stat { background: var(--surface2); border-radius: 14px; padding: 8px 12px; min-width: 92px; }
-  .stat b { display: block; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .stat span { color: var(--text2); font-size: 11.5px; }
-  .daygrid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 8px; align-items: center; }
-  .insights { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
-  .insights li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; padding: 14px; border-radius: 18px; background: var(--surface2); }
-  .insights .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--bright); color: var(--on-bright); }
-  .insights b { display: block; font-weight: 600; font-size: 14px; }
-  .insights span { color: var(--text2); font-size: 12.5px; }
-  .note { color: var(--text2); font-size: 12px; margin: 6px 0 0; }
-  .empty { padding: 40px; text-align: center; color: var(--text2); }
+  /* ---------- stat cards ---------- */
+  .stat .k { color: var(--text2); }
+  .stat .v { font-size: 32px; line-height: 36px; font-weight: 500; margin-top: 8px; }
+  .stat .v { height: 36px; } .stat .v small { line-height: 1; font-size: 14px; font-weight: 400; color: var(--text3); margin-left: 6px; }
+  .stat .c { color: var(--text3); font-size: 13px; margin-top: 8px; }
 
-  /* One orchestrated entrance for the board; nothing else moves on its own except the illustrations. */
-  .board { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  /* ---------- carbon clock ---------- */
+  .answer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+  .answer b { font-size: 32px; line-height: 36px; font-weight: 500; }
 
-  @media (max-width: 860px) {
-    .grid > .s3, .grid > .s4 { grid-column: span 6; } .grid > .s6, .grid > .s5 { grid-column: span 12; }
-    .s7, .s8 { grid-column: span 12; } .explore .s6 { grid-column: span 12; }
+  /* ---------- lists with thin bars: fuels, weekdays, records ---------- */
+  .rows { list-style: none; margin: 0; padding: 0; }
+  .rows li { display: grid; align-items: center; gap: 12px; height: 36px; }
+  .rows li > * { min-width: 0; }
+  .rows .bar { height: 4px; border-radius: 2px; background: var(--surface2); }
+  .rows .bar i { display: block; height: 100%; border-radius: 2px; background: var(--bar); }
+  .rows .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .rows .cap { text-transform: capitalize; }
+  .rows li.lead { font-weight: 500; }
+  .rows li.hd { color: var(--text3); font-size: 13px; height: 24px; }
+  .mixrows li { grid-template-columns: 8px 72px 1fr 52px 52px; }
+  .mixrows.short li { grid-template-columns: 8px 72px 1fr 52px; }
+  .dayrows li { grid-template-columns: 36px 1fr 40px; height: 28px; }
+  .flowrows li { grid-template-columns: 184px 1fr 64px; }
+  .flowrows li.sub > span:first-child { padding-left: 16px; color: var(--text2); }
+  .dot { width: 8px; height: 8px; border-radius: 2px; }
+  .facts { list-style: none; margin: 0; padding: 0; }
+  .facts li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0; border-top: 1px solid var(--border); }
+  .facts li:first-child { border-top: 0; padding-top: 0; }
+  .facts span { color: var(--text2); } .facts small { display: block; color: var(--text3); font-size: 13px; }
+  .facts b { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  /* ---------- the signature: one day as 48 half-hour cells ---------- */
+  .strip { position: relative; margin: 24px 0 0; padding-top: 28px; }
+  .strip .cells { display: grid; grid-template-columns: repeat(48, 1fr); gap: 1px; height: 40px; }
+  .strip .cells i { display: block; border-radius: 1px; }
+  .strip .cells i.off { opacity: .45; }
+  .strip .mark { position: absolute; top: 0; height: 20px; font-size: 13px; line-height: 20px; white-space: nowrap; transform: translateX(-50%); color: var(--text); }
+  .strip .axis { display: flex; justify-content: space-between; margin-top: 8px; font: 400 12px/16px var(--mono); color: var(--text3); }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 20px; }
+  .advice { display: flex; flex-direction: column; } .advice .acts { margin-top: auto; padding-top: 20px; }
+  .advice p { color: var(--text2); margin-top: 4px; max-width: 56ch; }
+
+  /* ---------- a day on the grid ---------- */
+  .daycycle { padding: 0; overflow: hidden; }
+  .daycycle svg { display: block; width: 100%; height: clamp(200px, 25vw, 320px); }
+  .dc-read { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 20px; }
+  .dc-read .t { font: 400 20px/24px var(--mono); }
+  .dc-read .v { display: flex; align-items: center; gap: 8px; min-width: 232px; font-variant-numeric: tabular-nums; }
+  .dc-read .v i { width: 8px; height: 8px; border-radius: 2px; }
+  .dc-bar { position: relative; flex: 1 1 240px; display: grid; grid-template-columns: repeat(48, 1fr); gap: 1px; height: 16px; }
+  .dc-bar i { border-radius: 1px; }
+  .dc-bar b { position: absolute; top: -4px; width: 2px; height: 24px; background: var(--text); transform: translateX(-1px); }
+
+  /* ---------- selected day ---------- */
+  .daystats { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-bottom: 8px; }
+  .daystats b { display: block; font-size: 20px; line-height: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .daystats span { color: var(--text3); font-size: 13px; }
+  .stack { display: flex; gap: 2px; height: 12px; margin-top: 12px; }
+  .stack i { display: block; border-radius: 2px; min-width: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: 13px; color: var(--text2); text-transform: capitalize; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+
+  .insights { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(216px, 1fr)); gap: 24px; }
+  .insights b { display: block; font-weight: 500; }
+  .insights span { display: block; color: var(--text2); margin-top: 4px; }
+
+  @media (max-width: 960px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid > * { grid-column: span 12; } .grid > .half { grid-column: span 6; }
   }
   @media (max-width: 640px) {
-    .board { padding: 16px; border-radius: 24px; }
-    .grid > * { grid-column: span 12 !important; } .pair { grid-template-columns: 1fr; }
-    .tipcard { grid-template-columns: 1fr; padding: 18px; } .tipcard > svg { max-width: 260px; margin: 6px auto 0; }
-    .hello, .datepill { display: none; } .mixwrap, .daygrid { grid-template-columns: 1fr; }
-    .dc-read { min-width: 0; padding: 8px 10px; } .dc-read .t { font-size: 19px; }
+    .stats, .grid { gap: 12px; } .card { padding: 16px; } .daycycle { padding: 0; }
+    .stat .v { height: auto; } .stat .v, .answer b { font-size: 24px; line-height: 32px; } .stat .v small { display: block; margin: 0; line-height: 20px; }
+    .grid > .half { grid-column: span 12; }
+    .flowrows li { grid-template-columns: 152px 1fr 48px; }
   }
-  @media (prefers-reduced-motion: reduce) { .board { animation: none; } .mixlist .bar i { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -237,7 +135,7 @@
 const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const send = (type, extra = {}) => window.parent.postMessage({ isStreamlitMessage: true, type, ...extra }, "*");
 const charts = {};
-let D = null, T = null, lastKey = "", state = { trend: "Both", band: true, clock: "All days", mix: "Average", day: null };
+let D = null, T = null, lastKey = "", state = { trend: "Mean", band: true, mix: "Average", day: null };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d = 0) => v === null || v === undefined ? "–" : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -264,46 +162,29 @@ send("streamlit:componentReady", { apiVersion: 1 });
 
 function applyTheme() {
   const r = document.documentElement.style, m = { bg: "--bg", surface: "--surface", surface2: "--surface2", border: "--border", text: "--text",
-    text2: "--text2", accent: "--accent", accent2: "--accent2", onAccent: "--on-accent", lowBg: "--low-bg", lowText: "--low-text",
-    yellow: "--yellow", yellowText: "--yellow-text", error: "--error", selected: "--selected", shadow: "--shadow", font: "--font",
-    highBg: "--high-bg", highText: "--high-text",
-    ink: "--ink", onInk: "--on-ink", bright: "--bright", onBright: "--on-bright" };
+    text2: "--text2", text3: "--text3", accent: "--accent", accentBg: "--accent-bg", dirty: "--dirty", bar: "--bar", button: "--button",
+    onButton: "--on-button", font: "--font", mono: "--mono" };
   for (const [k, v] of Object.entries(m)) if (T[k]) r.setProperty(v, T[k]);
 }
 function chart(id) { if (charts[id]) charts[id].dispose(); const c = echarts.init(document.getElementById(id), null, { renderer: "canvas" }); charts[id] = c; return c; }
 function base() {
-  return { animation: !REDUCE, animationDuration: 900, animationEasing: "cubicOut", textStyle: { fontFamily: T.font, color: T.text2 },
-    tooltip: { backgroundColor: T.surface, borderColor: T.border, borderWidth: 1, padding: [8, 12], textStyle: { color: T.text, fontFamily: T.font, fontSize: 12.5 },
-      extraCssText: "border-radius:12px;box-shadow:0 10px 28px rgba(30,35,31,.14);" } };
+  return { animation: !REDUCE, animationDuration: 400, animationEasing: "cubicOut", textStyle: { fontFamily: T.font, color: T.text2 },
+    tooltip: { backgroundColor: T.surface2, borderColor: T.border, borderWidth: 1, padding: [8, 12], textStyle: { color: T.text, fontFamily: T.font, fontSize: 12.5 },
+      extraCssText: "border-radius:8px;box-shadow:none;" } };
 }
 const axisCommon = () => ({ axisLine: { lineStyle: { color: T.border } }, axisTick: { show: false },
-  axisLabel: { color: T.text2, fontSize: 11 }, splitLine: { lineStyle: { color: T.grid } } });
-const scaleColors = () => T.scale;
-function countUp(el, to, decimals = 0) {
-  if (to === null || to === undefined) { el.textContent = "–"; return; }
-  if (REDUCE) { el.textContent = fmt(to, decimals); return; }
-  const t0 = performance.now(), dur = 1100;
-  const tick = (now) => { const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(to * e, decimals); if (p < 1) requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
-}
+  axisLabel: { ...tick() }, splitLine: { lineStyle: { color: T.grid } } });
+const tick = () => ({ color: T.text3, fontSize: 11, fontFamily: T.mono });
 function seg(id, options, current, onPick) {
   const el = document.getElementById(id);
   el.innerHTML = options.map((o) => `<button type="button" aria-pressed="${o === current}">${esc(o)}</button>`).join("");
   el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
     el.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); onPick(b.textContent); }));
 }
-const ICONS = {
-  clock: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
-  plug: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/></svg>',
-  calendar: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
-  wind: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>',
-};
-const LEAF = () => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" fill="${T.lowBg}" stroke="${T.accent}" stroke-width="1.4"/><path d="M5 19l8-8" stroke="${T.accent}" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-
 /* ---------- "A day on the grid" ----------
-   24 hours pass in about 24 seconds. Every colour blends between the light and dark scene palettes with the
-   height of the sun. The energy flowing along the power line takes the colour of the period's real average
-   intensity for that half-hour (the "All days" carbon clock). Pausable; starts paused for reduced motion. */
+   Rests on the cleanest half-hour. Play runs one day, midnight to midnight, in about 24 seconds, then rests again.
+   Every colour blends between the light and dark scene palettes with the height of the sun. The energy flowing along
+   the power line takes the colour of the period's real average intensity for that half-hour (the "All days" clock). */
 let dcRaf = 0;
 const hexMix = (a, b, t) => "#" + [1, 3, 5].map((i) => {
   const x = parseInt(a.slice(i, i + 2), 16), y = parseInt(b.slice(i, i + 2), 16);
@@ -330,10 +211,10 @@ function dayCycle() {
     if (rnd() > 0.35) o += `<rect class="dc-win" x="${x + 5 + c * 13}" y="${205 - h + 8 + r * 17}" width="6" height="8" rx="1"/>`; return o; }).join("");
   svg.innerHTML = `
     <defs><linearGradient id="dcSky" x1="0" y1="0" x2="0" y2="1"><stop id="dcTop" offset="0"/><stop id="dcBot" offset="1"/></linearGradient>
-      <radialGradient id="dcGlow"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      </defs>
     <rect width="1000" height="260" fill="url(#dcSky)"/>
     <g id="dcStars" fill="#fff">${stars}</g>
-    <circle id="dcHalo" r="46" fill="url(#dcGlow)"/><circle id="dcSun" r="17"/>
+    <circle id="dcSun" r="17"/>
     <g id="dcClouds" opacity=".9"><g><ellipse cx="160" cy="58" rx="40" ry="11"/><ellipse cx="185" cy="50" rx="24" ry="13"/>
       <animateTransform attributeName="transform" type="translate" values="0 0; 60 0; 0 0" dur="40s" repeatCount="indefinite"/></g>
       <g><ellipse cx="600" cy="40" rx="34" ry="9"/><ellipse cx="620" cy="34" rx="18" ry="10"/>
@@ -349,16 +230,16 @@ function dayCycle() {
     <path class="dc-hf" d="M0 232 C160 214 360 222 520 230 S820 214 1000 222 V260 H0Z"/>
     <g>${[[60, 226], [700, 236], [980, 232]].map(([x, y]) => `<rect class="dc-trunk" x="${x - 1.5}" y="${y - 6}" width="3" height="12"/><circle class="dc-tree" cx="${x}" cy="${y - 12}" r="10"/>`).join("")}</g>`;
 
-  const q = (sel) => svg.querySelectorAll(sel), sun = svg.querySelector("#dcSun"), halo = svg.querySelector("#dcHalo");
+  const q = (sel) => svg.querySelectorAll(sel), sun = svg.querySelector("#dcSun");
   const top = svg.querySelector("#dcTop"), bot = svg.querySelector("#dcBot"), starsG = svg.querySelector("#dcStars");
   const bar = document.getElementById("dcBar");
-  bar.style.background = `linear-gradient(90deg, ${clock.map((v, i) => `${v === null ? T.border : scaleColor(v, lo, hi)} ${(i / 47 * 100).toFixed(1)}%`).join(", ")})`;
-  const btn = document.getElementById("dcPlay");
-  let t = REDUCE ? clock.indexOf(lo) : 12, paused = REDUCE, last = performance.now(), shownSlot = -1;
-  const setPaused = (p) => { paused = p; btn.textContent = p ? "Play" : "Pause"; btn.setAttribute("aria-pressed", String(p));
-    if (svg.pauseAnimations) p ? svg.pauseAnimations() : svg.unpauseAnimations(); };
-  btn.onclick = () => setPaused(!paused);
-  setPaused(paused);
+  bar.insertAdjacentHTML("afterbegin", clock.map((v) => `<i style="background:${v === null ? T.border : scaleColor(v, lo, hi)}"></i>`).join(""));
+  const btn = document.getElementById("dcPlay"), rest = clock.indexOf(lo);
+  let t = rest, playing = false, last = 0, shownSlot = -1;
+  const setPlaying = (p) => { playing = p; btn.textContent = p ? "Pause" : "Play one day";
+    if (svg.pauseAnimations) p ? svg.unpauseAnimations() : svg.pauseAnimations();
+    cancelAnimationFrame(dcRaf); if (p) { last = performance.now(); dcRaf = requestAnimationFrame(frame); } };
+  btn.onclick = () => { if (!playing && Math.floor(t) === rest) t = 0; setPlaying(!playing); };
 
   function paint() {
     const h = t / 2, e = Math.sin(Math.PI * (h - 6) / 12), light = Math.min(1, Math.max(0, (e + 0.15) / 0.55));
@@ -367,18 +248,18 @@ function dayCycle() {
     starsG.setAttribute("opacity", (1 - light).toFixed(2));
     const day = h >= 6 && h <= 18, hn = day ? h - 6 : (h > 18 ? h - 18 : h + 6), arc = Math.sin(Math.PI * hn / 12);
     const x = 70 + (hn / 12) * 860, y = 214 - (day ? 168 : 150) * arc;
-    sun.setAttribute("cx", x); sun.setAttribute("cy", y); halo.setAttribute("cx", x); halo.setAttribute("cy", y);
-    sun.setAttribute("fill", day ? Dy.sun : Nt.sun); halo.setAttribute("opacity", day ? 0.9 : 0.35);
+    sun.setAttribute("cx", x); sun.setAttribute("cy", y);
+    sun.setAttribute("fill", day ? Dy.sun : Nt.sun);
     q("#dcClouds ellipse").forEach((el) => el.setAttribute("fill", mix("cloud")));
     q(".dc-hb").forEach((el) => el.setAttribute("fill", mix("hill_back")));
     q(".dc-hm").forEach((el) => el.setAttribute("fill", mix("hill_mid")));
     q(".dc-hf").forEach((el) => el.setAttribute("fill", mix("hill_front")));
-    q(".dc-tb").forEach((el) => { el.setAttribute("fill", mix("turbine")); el.setAttribute("stroke", hexMix(Nt.turbine_edge, "#A3AE9C", light)); el.setAttribute("stroke-width", "1.4"); });
-    q(".dc-wire").forEach((el) => el.setAttribute("stroke", hexMix(Nt.turbine_edge, "#9AA593", light)));
+    q(".dc-tb").forEach((el) => { el.setAttribute("fill", mix("turbine")); el.setAttribute("stroke", mix("turbine_edge")); el.setAttribute("stroke-width", "1.4"); });
+    q(".dc-wire").forEach((el) => el.setAttribute("stroke", mix("turbine_edge")));
     q(".dc-panel").forEach((el) => el.setAttribute("fill", mix("panel")));
-    q(".dc-glint").forEach((el) => { el.setAttribute("fill", "#fff"); el.setAttribute("opacity", (light * 0.45).toFixed(2)); });
-    q(".dc-bld").forEach((el) => el.setAttribute("fill", hexMix(Nt.hill_back, "#E2E7DA", light)));
-    q(".dc-win").forEach((el) => { el.setAttribute("fill", hexMix(Nt.window, "#C4D3A8", light)); el.setAttribute("opacity", Math.max(1 - light, 0.55).toFixed(2)); });
+    q(".dc-glint").forEach((el) => { el.setAttribute("fill", "#fff"); el.setAttribute("opacity", (light * 0.25).toFixed(2)); });
+    q(".dc-bld").forEach((el) => el.setAttribute("fill", mix("building")));
+    q(".dc-win").forEach((el) => { el.setAttribute("fill", mix("window")); el.setAttribute("opacity", Math.max(1 - light, 0.55).toFixed(2)); });
     q(".dc-tree").forEach((el) => el.setAttribute("fill", mix("tree")));
     q(".dc-trunk").forEach((el) => el.setAttribute("fill", mix("trunk")));
     const slot = Math.floor(t) % 48;
@@ -386,306 +267,160 @@ function dayCycle() {
       shownSlot = slot; const v = clock[slot], c = v === null ? T.border : scaleColor(v, lo, hi);
       q(".dc-pulse").forEach((el) => { el.setAttribute("fill", c); el.setAttribute("stroke", mix("sky_bottom")); el.setAttribute("stroke-width", "1.5"); });
       document.getElementById("dcTime").textContent = SLOTS[slot];
-      document.getElementById("dcVal").textContent = v === null ? "no data" : `${fmt(v)} gCO₂/kWh${v === lo ? ", cleanest" : v === hi ? ", most intensive" : ""}`;
+      document.getElementById("dcVal").textContent = v === null ? "No data" : `${fmt(v)} gCO₂/kWh${v === lo ? ", cleanest" : v === hi ? ", most intensive" : ""}`;
       document.getElementById("dcDot").style.background = c;
-      document.getElementById("dcMark").style.left = `${(slot / 47) * 100}%`;
+      document.getElementById("dcMark").style.left = `${((slot + 0.5) / 48) * 100}%`;
     }
   }
   function frame(now) {
-    if (!paused && !document.hidden) t = (t + (now - last) / 500) % 48;  // 2 half-hours per second
-    last = now; paint(); dcRaf = requestAnimationFrame(frame);
+    if (!playing) return;
+    t += Math.max(0, now - last) / 500; last = now;  // 2 half-hours per second; the first frame can predate the click
+    if (t >= 48) { t = rest; paint(); setPlaying(false); return; }
+    paint(); dcRaf = requestAnimationFrame(frame);
   }
-  paint(); dcRaf = requestAnimationFrame(frame);
+  if (svg.setCurrentTime) svg.setCurrentTime(3.6);  // energy already spread along the line while at rest
+  paint(); setPlaying(false);
 }
 
 /* ---------- navigation: ask Streamlit to open another page ---------- */
 const go = (nav) => send("streamlit:setComponentValue", { value: { nav, t: Date.now() }, dataType: "json" });
-const I = (d, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const IC = {
-  bolt: I('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', 26),
-  plug: I('<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>'),
-  mix: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
-  trend: I('<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'),
-  forecast: I('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
-  check: I('<path d="M4 12l5 5L20 6"/>'),
-  book: I('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>'),
-  cal: I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', 16),
-  clock: I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 16),
-  ne: I('<path d="M7 17 17 7M8 7h9v9"/>', 14),
-  se: I('<path d="M7 7l10 10M17 8v9H8"/>', 14),
-  right: I('<path d="M5 12h14M13 6l6 6-6 6"/>', 16),
-  plus: I('<path d="M12 5v14M5 12h14"/>', 16), minus: I('<path d="M5 12h14"/>', 16),
-  tick: I('<path d="M5 12l4 4 10-10"/>', 12),
-  wind: I('<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/>'),
-  calendar: I('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
-};
-ICONS.clock = IC.clock.replace(/16/g, "18"); ICONS.plug = IC.plug; ICONS.wind = IC.wind; ICONS.calendar = IC.calendar;
 const ZERO = new Set(["hydro", "nuclear", "solar", "wind"]);
 let view = { day: "All days", half: false };
+const minus = (s) => String(s).replace(/-(?=\d)/g, "−");
+const shortYear = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-/* ---------- illustrations (SVG, drawn from theme colours; no images to download) ---------- */
-function thumbScene(color) {  // the latest reading: sky tinted by its place on the period's intensity scale
-  return `<svg viewBox="0 0 92 92" role="img" aria-label="Small landscape with a wind turbine, tinted by the latest intensity">
-    <defs><linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${T.surface}"/></linearGradient></defs>
-    <rect width="92" height="92" fill="url(#tsky)"/>
-    <circle cx="70" cy="22" r="8" fill="${T.bright}"/>
-    <path d="M0 70 C20 58 40 62 60 66 S84 60 92 62 V92 H0Z" fill="${T.ink}" opacity=".18"/>
-    <path d="M0 80 C24 72 50 76 92 74 V92 H0Z" fill="${T.ink}" opacity=".32"/>
-    <path d="M37 76 L39 34 L41 34 L43 76Z" fill="${T.surface}" stroke="${T.ink}" stroke-width="1"/>
-    <g>${[0, 120, 240].map((r) => `<path d="M40 34 q2 -9 0 -20 q-2 9 0 20" fill="${T.surface}" stroke="${T.ink}" stroke-width="1" transform="rotate(${r} 40 34)"/>`).join("")}
-      <animateTransform attributeName="transform" type="rotate" from="0 40 34" to="360 40 34" dur="5s" repeatCount="indefinite"/></g>
-    <circle cx="40" cy="34" r="2.4" fill="${T.ink}"/></svg>`;
-}
-function blob(pct, dir) {  // the glossy "saving" drop, the board's one bold illustration
-  const label = pct === null || pct === undefined ? "–" : `${fmt(pct)}%`;
-  return `<svg viewBox="0 0 260 230" role="img" aria-label="Illustration: ${esc(label)} ${esc(dir)} than a random start time">
-    <defs>
-      <radialGradient id="gloss" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="${T.bright}"/><stop offset="1" stop-color="${T.bright}"/></radialGradient>
-      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${T.bright}" stop-opacity=".7"/><stop offset="1" stop-color="${T.bright}" stop-opacity="0"/></linearGradient>
-    </defs>
-    ${[105, 82, 60].map((r) => `<circle cx="160" cy="128" r="${r}" fill="none" stroke="${T.border}" stroke-width="1.2"/>`).join("")}
-    <path d="M120 0 H200 L232 120 H88Z" fill="url(#beam)" opacity=".55"/>
-    <circle cx="160" cy="4" r="7" fill="${T.bright}"/>
-    <path d="M160 58 C200 92 222 118 222 146 A62 62 0 0 1 98 146 C98 118 120 92 160 58Z" fill="url(#gloss)" stroke="${T.ink}" stroke-opacity=".12"/>
-    <path d="M128 132 C130 112 142 98 152 90" stroke="#fff" stroke-opacity=".8" stroke-width="5" stroke-linecap="round" fill="none"/>
-    <text x="160" y="160" text-anchor="middle" font-family="${T.font}" font-size="30" font-weight="600" fill="${T.onBright}">${esc(label)}</text>
-    <text x="160" y="180" text-anchor="middle" font-family="${T.font}" font-size="11" fill="${T.onBright}">${esc(dir)}</text></svg>`;
-}
-function turbineFigure() {  // line-art turbine for the lime card
-  const c = T.onBright;
-  return `<svg viewBox="0 0 80 140" role="img" aria-label="Wind turbine">
-    <path d="M37 138 L39 46 L41 46 L43 138" fill="none" stroke="${c}" stroke-width="1.6"/>
-    <path d="M30 138 H50" stroke="${c}" stroke-width="1.6"/>
-    <g>${[0, 120, 240].map((r) => `<path d="M40 46 q4 -16 0 -40 q-4 16 0 40" fill="none" stroke="${c}" stroke-width="1.6" transform="rotate(${r} 40 46)"/>`).join("")}
-      <animateTransform attributeName="transform" type="rotate" from="0 40 46" to="360 40 46" dur="7s" repeatCount="indefinite"/></g>
-    <circle cx="40" cy="46" r="4" fill="${c}"/></svg>`;
-}
-function pylonFigure() {  // transmission tower with energy flowing along the line
-  const c = T.ink, line = "M0 30 Q30 40 55 22 Q80 40 110 32";
-  return `<svg viewBox="0 0 110 130" role="img" aria-label="Electricity pylon">
-    <path d="M38 128 L55 18 L72 128 M42 102 H68 M46 74 H64 M50 46 H60 M44 102 L64 74 M66 102 L46 74 M48 74 L60 46 M62 74 L50 46" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>
-    <path d="M30 22 H80 M36 40 H74" stroke="${c}" stroke-width="1.6"/>
-    <path d="${line}" fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="1.2"/>
-    ${[0, 1, 2].map((i) => `<circle r="3.2" fill="${T.bright}" stroke="${c}" stroke-width="1"><animateMotion dur="3s" begin="${i}s" repeatCount="indefinite" path="${line}"/></circle>`).join("")}</svg>`;
+/* The signature: a typical day as 48 half-hour cells on the intensity scale, with the best 2-hour start picked out. */
+function dayStrip(slots, start) {
+  const ok = slots.filter((v) => v !== null), lo = Math.min(...ok), hi = Math.max(...ok);
+  const from = start ? SLOTS.indexOf(start) : -1, on = (i) => from < 0 || (i - from + 48) % 48 < 4;
+  const mid = Math.min(88, Math.max(12, ((from + 2) / 48) * 100));
+  return `<div class="strip" role="img" aria-label="Average intensity for each half-hour of the day${start ? `, best 2-hour start ${esc(start)}` : ""}">
+    ${from < 0 ? "" : `<span class="mark num" style="left:${mid}%">${esc(start)} to ${SLOTS[(from + 4) % 48]}</span>`}
+    <div class="cells">${slots.map((v, i) => `<i class="${on(i) ? "" : "off"}" style="background:${v === null ? T.border : scaleColor(v, lo, hi)}" title="${SLOTS[i]}: ${fmt(v)} gCO₂/kWh"></i>`).join("")}</div>
+    <div class="axis"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div></div>`;
 }
 
-/* ---------- the board ---------- */
 function build() {
+  cancelAnimationFrame(dcRaf);
   Object.values(charts).forEach((c) => c.dispose()); for (const k in charts) delete charts[k];
   const page = document.getElementById("page");
-  if (!D || D.empty) { page.innerHTML = '<div class="card empty">No estimated actuals in this period. Widen the period in the sidebar.</div>'; postHeight(); return; }
+  if (!D || D.empty) { page.innerHTML = '<div class="card empty">No estimated actuals in this period. Widen the period in the filter bar.</div>'; postHeight(); return; }
   T = D.theme; applyTheme(); state.day = D.best_day;
-  const k = D.kpi, L = D.latest, dd = D.daily, hr = new Date().getHours();
-  const hello = hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening";
-  const first = dd.dates[0], last = dd.dates[dd.dates.length - 1];
+  const k = D.kpi, L = D.latest, dd = D.daily, first = dd.dates[0], last = dd.dates[dd.dates.length - 1];
   const fullDays = dd.completeness.filter((c) => c !== null && c >= 99.95).length;
-  const vt = D.vs_typical, latestColor = scaleColor(L.value ?? k.mean, k.min, k.max);
-  const fuels = Object.entries(D.mix).slice(0, 5);
-  const ch = L.change_pct;
-  const chChip = ch === null || ch === undefined ? "" : `<span class="up ${ch > 0 ? "soft" : ""}">${ch <= 0 ? "↓" : "↑"} ${fmt(Math.abs(ch))}%</span>`;
-  const statusHead = L.band ? `Latest half-hour was ${esc(L.band)}` : "Latest stored half-hour";
-  const vsTxt = !vt || vt.pct === null ? "No typical value for this time of day."
-    : Math.abs(vt.pct) < 1 ? "In line with the typical value for this time." : `${fmt(Math.abs(vt.pct))}% ${vt.pct < 0 ? "below" : "above"} typical for this time`;
-  const wk = D.weekend, zc = D.groups.zero_carbon, fo = D.groups.fossil;
-  const tipHead = D.tip ? `Shift flexible loads to ${esc(D.tip.start)}` : "Shift flexible loads to cleaner hours";
-  const tipBody = D.tip ? `Starting a 2-hour job, like EV charging, at ${esc(D.tip.start)} averaged ${fmt(D.tip.pct)}% ${esc(D.tip.direction)} intensity than a random start time in this period.`
-    : "Not enough complete 2-hour windows in this period to rank start times.";
+  const vt = D.vs_typical, wk = D.weekend, zc = D.groups.zero_carbon, fo = D.groups.fossil, ch = L.change_pct;
+  const sign = (v, d = 0) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v), d)}`;
+  const tone = (v) => (v < 0 ? "good" : v > 0 ? "bad" : "");
+  const vsTxt = !vt || vt.pct === null ? "No typical value for this time" : Math.abs(vt.pct) < 1 ? `In line with the ${esc(vt.slot)} average`
+    : `<span class="${tone(vt.pct)}">${fmt(Math.abs(vt.pct))}% ${vt.pct < 0 ? "below" : "above"}</span> the ${esc(vt.slot)} average of ${fmt(vt.typical)}`;
+  const fuels = Object.entries(D.mix).slice(0, 7), top = fuels.length ? fuels[0][1] : 1;
+  const stat = (label, value, unit, sub) => `<article class="card stat"><div class="k">${label}</div><div class="v num">${value}${unit ? `<small>${unit}</small>` : ""}</div><div class="c num">${sub}</div></article>`;
+  const fact = (label, small, value) => `<li><span>${label}<small>${small}</small></span><b>${value}</b></li>`;
 
   page.innerHTML = `
-  <section class="board" aria-label="Overview dashboard">
-    <div class="bar-top">
-      <div class="circles">
-        <button class="ibtn" type="button" data-go="best_time" title="Best time to use" aria-label="Open Best time to use">${IC.plug}</button>
-        <button class="ibtn" type="button" data-go="generation_mix" title="Generation mix" aria-label="Open Generation mix">${IC.mix}</button>
-        <button class="ibtn" type="button" data-go="data_quality" title="Data quality" aria-label="Open Data quality">${IC.check}</button>
-      </div>
-      <div class="source">
-        <span class="logo">${IC.bolt.replace(/26/g, "18")}</span>
-        <div><b>NESO Carbon Intensity</b><small>Great Britain, CC BY 4.0</small></div>
-        <button class="ghost" type="button" data-go="carbon_trends" title="Carbon trends" aria-label="Open Carbon trends">${IC.trend}</button>
-        <button class="ghost" type="button" data-go="forecast_analysis" title="Forecast analysis" aria-label="Open Forecast analysis">${IC.forecast}</button>
-        <button class="ghost" type="button" data-go="methodology" title="Methodology" aria-label="Open Methodology">${IC.book}</button>
-      </div>
-      <span class="spacer"></span>
-      <div class="hello"><div><b>${hello},</b><small>welcome to GridGreen</small></div></div>
-      <div class="datepill"><i>${IC.clock}</i>Latest data ${esc(shortDay(last))}</div>
-    </div>
-
-    <div class="title-row">
-      <div class="title">
-        <h1><span>Carbon intensity</span><strong>Dashboard</strong></h1>
-        <div class="mark">${IC.bolt}<button type="button" id="toExplore" aria-label="Jump to the detailed charts">${IC.se}</button></div>
-      </div>
-      <div class="controls">
-        <span class="chipbox"><i>${IC.cal}</i>${esc(shortDay(first))} – ${esc(shortDay(last))}</span>
-        <span class="chipbox"><i>${IC.clock}</i>Half-hourly</span>
-        ${D.demo ? '<span class="pill demo">Synthetic demo data</span>' : ""}
-        <button type="button" class="cta" id="dayCycleBtn" aria-label="Change which days the carbon clock averages">
-          <span id="dayCycleLbl">${esc(view.day)}</span><i>${IC.right}</i></button>
-      </div>
-    </div>
-
-    <div class="grid">
-      <article class="tile avg s3">
-        <div class="top">
-          <div class="row"><span class="lbl">Period average</span><span class="up">median ${fmt(k.median)}</span></div>
-          <div class="big num" id="kMean">0</div>
-          <div class="muted">gCO₂/kWh, mean of ${fmt(k.n)} half-hours</div>
-        </div>
-        <div id="avgSpark" style="min-height:70px" role="img" aria-label="Seven-day average intensity across the period"></div>
-        <div class="split">
-          <div><b class="num">${fmt(k.min)}</b><div class="muted">Cleanest half-hour<br>${esc(k.min_at || "")}</div></div>
-          <div><b class="num">${fmt(k.max)}</b><div class="muted">Most intensive<br>${esc(k.max_at || "")}</div></div>
-        </div>
-      </article>
-
-      <article class="tile s6">
-        <div class="row"><span class="lbl">Carbon clock</span>
-          <div class="zoom" role="group" aria-label="Clock resolution">
-            <button type="button" id="zIn" aria-pressed="false" title="Half-hourly bars" aria-label="Show half-hourly bars">${IC.plus}</button>
-            <button type="button" id="zOut" aria-pressed="true" title="Hourly bars" aria-label="Show hourly bars">${IC.minus}</button></div></div>
-        <div class="metrics">
-          <div class="metric"><small>Latest</small><b class="num">${fmt(L.value)}</b>${chChip}</div>
-          <div class="metric"><small>Cleanest</small><b class="num" id="bestTime">–</b><span class="up" id="bestChip">–</span></div>
-        </div>
-        <div id="bars" class="chart" style="height:210px" role="img" aria-label="Average intensity by time of day"></div>
-        <div class="tabs" id="dayTabs" role="group" aria-label="Days included"></div>
-      </article>
-
-      <article class="tile s3">
-        <div class="row"><span class="lbl">Latest reading</span><span class="muted">${esc(L.when || "")}</span></div>
-        <div class="now-head">${thumbScene(latestColor)}
-          <div class="v"><div class="muted">gCO₂/kWh</div><b class="num">${fmt(L.value)}</b>
-            <div class="tags">${L.band ? `<span class="band">${esc(L.band)}</span>` : ""}${vt && vt.pct !== null ? `<span>${vt.pct <= 0 ? "" : "+"}${fmt(vt.pct)}% vs typical</span>` : ""}</div></div>
-        </div>
-        <div class="row" style="margin-top:12px"><span class="lbl">Mix this period</span><span class="muted">${IC.tick.replace('stroke="currentColor"', `stroke="${T.text}"`)} zero-carbon</span></div>
-        <ul class="fuels">${fuels.map(([f, v]) => { const r = D.fuel_r[f];
-          return `<li><span class="box ${ZERO.has(f) ? "on" : ""}" aria-hidden="true">${ZERO.has(f) ? IC.tick : ""}</span>
-            <span class="pct num">${fmt(v, 1)}%</span><span class="name">${esc(f)}${ZERO.has(f) ? '<span class="sr"> (zero-carbon)</span>' : ""}</span>
-            ${r === null || r === undefined ? "<span></span>" : `<span class="up ${r > 0 ? "soft" : ""}" title="Pearson correlation with intensity">r ${r > 0 ? "+" : ""}${fmt(r, 2)}</span>`}</li>`; }).join("")}</ul>
-        <button type="button" class="more" data-go="generation_mix">Full generation mix ${IC.ne}</button>
-      </article>
-
-      <article class="tile flat tipcard s5">
-        <div>
-          <h3>${tipHead}</h3>
-          <p>${tipBody}</p>
-          <div class="acts"><button type="button" class="small-cta" data-go="best_time">${IC.plug.replace(/18/g, "14")} Find your best time</button>
-            <button type="button" class="link" data-go="methodology">How it’s measured</button></div>
-        </div>
-        ${blob(D.tip ? D.tip.pct : null, D.tip ? `${D.tip.direction} than random` : "no ranking yet")}
-      </article>
-
-      <div class="col s4">
-        <article class="tile flat status">
-          <div class="row" style="align-items:flex-start"><h3>${statusHead}</h3>
-            <div class="side">${vt ? `Typical for <b>${esc(vt.slot)}</b> is <b>${fmt(vt.typical)}</b> g` : ""}</div></div>
-          <div class="pillrow"><span class="v num">${fmt(L.value)} g</span><span>${esc(vsTxt)}</span>
-            <button type="button" data-go="carbon_trends" aria-label="Open Carbon trends">${IC.ne}</button></div>
-        </article>
-        <div class="pair">
-          <article class="tile lime">
-            <div style="display:grid;align-content:space-between">
-              <span><span class="chip">zero-carbon</span></span>
-              <div><div class="big num">${zc === null ? "–" : fmt(zc, 1) + "%"}</div>
-                <div class="cap">of generation${fo === null ? "" : `, fossil ${fmt(fo, 1)}%`}</div></div>
-            </div>
-            ${turbineFigure()}
-          </article>
-          <article class="tile" style="padding:12px 12px 10px">
-            <div class="row"><span class="muted">By weekday</span><span class="up" id="lolliBest"></span></div>
-            <div class="lolli" id="lolli" role="list" aria-label="Average intensity by day of the week"></div>
-          </article>
-        </div>
-      </div>
-
-      <div class="col s3">
-        <article class="tile cov">
-          ${pylonFigure()}
-          <div><div class="muted">Data coverage</div>
-            <b class="num">${fmt(fullDays)}<small>/${fmt(dd.dates.length)}</small></b>
-            <div class="muted">days with every half-hour</div>
-            <span class="up" style="margin-top:6px" title="Share of expected half-hours stored">${fmt(k.completeness, 1)}% complete</span></div>
-        </article>
-        <div class="pair">
-          <article class="tile mini"><div class="muted">Cleanest day</div><b class="num">${fmt(D.best_day_mean)}<small> g</small></b>
-            <div class="muted">${esc(shortDay(D.best_day))}</div></article>
-          <article class="tile mini"><div class="muted">Weekends</div>
-            <b class="num">${wk ? `${wk.diff > 0 ? "+" : wk.diff < 0 ? "−" : ""}${fmt(Math.abs(wk.diff))}` : "–"}<small> g</small></b>
-            <div class="muted">${wk ? "vs weekdays, hour-matched" : "need both day types"}</div></article>
-        </div>
-      </div>
-    </div>
+  <section class="stats" aria-label="Headline figures">
+    ${stat("Period average", fmt(k.mean), "gCO₂/kWh", `Median ${fmt(k.median)}, from ${fmt(k.n)} half-hours`)}
+    ${stat("Latest half-hour", fmt(L.value), "gCO₂/kWh", vsTxt)}
+    ${stat("Zero-carbon share", zc === null ? "–" : `${fmt(zc, 1)}%`, "", fo === null ? "of generation" : `Fossil fuels ${fmt(fo, 1)}%`)}
+    ${stat("Weekends", wk ? sign(wk.diff) : "–", "gCO₂/kWh", wk ? "vs weekdays, matched hour by hour" : "Needs both day types")}
   </section>
 
-  <section class="explore" id="explore">
-    <header class="explore-head"><h2>Explore the period</h2><p>${esc(longDay(first))} to ${esc(longDay(last))}. Every number comes from the stored data.</p></header>
+  <section class="grid" aria-label="Typical day and fuel mix">
+    <article class="card s8">
+      <div class="head"><div><h2>Carbon clock</h2><p>Average intensity by time of day, gCO₂/kWh</p></div>
+        <div class="tools"><div class="seg" id="segDays" role="group" aria-label="Days included"></div><div class="seg" id="segRes" role="group" aria-label="Clock resolution"></div></div></div>
+      <div class="answer"><b class="num" id="bestTime">–</b><span class="muted">is cleanest, <span class="good num" id="bestChip"></span></span></div>
+      <div id="bars" class="chart" style="height:300px" role="img" aria-label="Average intensity by time of day"></div>
+    </article>
 
-    <section class="card s12 daycycle" aria-label="Animated illustration of a typical day on the grid">
-      <svg id="dayScene" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMid slice" role="img"
-        aria-label="A landscape moves from night to day and back. Wind turbines turn, solar panels shine by day, and energy flows along power lines to a town. The colour of the flowing energy shows the average carbon intensity for each time of day."></svg>
+    <article class="card s4">
+      <div class="head" style="margin-bottom:12px"><div><h2>What supplied the power</h2></div></div>
+      <ul class="rows mixrows"><li class="hd"><span></span><span>Fuel</span><span></span><span class="r">Share</span><span class="r" title="Pearson correlation of the fuel's share with carbon intensity">r</span></li>
+        ${fuels.map(([f, v]) => { const r = D.fuel_r[f]; return `<li><span class="dot" style="background:${T.fuels[f] || T.text3}"></span><span class="cap">${esc(f)}</span>
+          <span class="bar"><i style="width:${(v / top) * 100}%;background:${T.fuels[f] || T.text3}"></i></span><span class="r">${fmt(v, 1)}%</span>
+          <span class="r muted">${r === null || r === undefined ? "–" : sign(r, 2)}</span></li>`; }).join("")}</ul>
+      <p class="note">r is each share’s correlation with intensity. Negative means cleaner when that fuel supplies more</p>
+      <button type="button" class="link" data-go="generation_mix">Full generation mix</button>
+    </article>
+
+    <article class="card s5 advice">
+      <h2>${D.tip ? `Start flexible loads at ${esc(D.tip.start)}` : "Best start time"}</h2>
+      <p>${D.tip ? `A 2-hour job such as EV charging averaged ${fmt(D.tip.pct)}% ${esc(D.tip.direction)} intensity from this start than from a random one.`
+        : "There are not enough complete 2-hour windows in this period to rank start times."}</p>
+      ${dayStrip(D.clocks["All days"], D.tip && D.tip.start)}
+      <div class="acts"><button type="button" class="btn" data-go="best_time">Find a start time</button>
+        <button type="button" class="link" data-go="methodology">How it’s measured</button></div>
+    </article>
+
+    <article class="card s4 half">
+      <div class="head" style="margin-bottom:12px"><div><h2>By weekday</h2><p>Average, gCO₂/kWh</p></div></div>
+      <ul class="rows dayrows" id="weekdays"></ul>
+    </article>
+
+    <article class="card s3x half">
+      <div class="head" style="margin-bottom:12px"><h2>Extremes and coverage</h2></div>
+      <ul class="facts">
+        ${fact("Cleanest half-hour", esc(k.min_at || ""), fmt(k.min))}
+        ${fact("Most intensive", esc(k.max_at || ""), fmt(k.max))}
+        ${fact("Cleanest day", esc(shortYear(D.best_day)), fmt(D.best_day_mean))}
+        ${fact("Complete days", `${fmt(k.completeness, 1)}% of half-hours stored`, `${fmt(fullDays)} of ${fmt(dd.dates.length)}`)}
+      </ul>
+    </article>
+  </section>
+
+  <section class="grid" id="explore">
+    <header class="section"><h2>Explore the period</h2><p>${esc(longDay(first))} to ${esc(longDay(last))}. Every number comes from the stored data.</p></header>
+
+    <section class="card s12 daycycle" aria-label="Illustration of a typical day on the grid">
+      <svg id="dayScene" viewBox="0 0 1000 260" preserveAspectRatio="xMidYMax slice" role="img"
+        aria-label="A landscape with wind turbines, solar panels and power lines to a town. The colour of the energy on the line shows the average carbon intensity for the time of day."></svg>
       <div class="dc-read" aria-live="off">
-        <div class="k">A typical day in this period</div>
-        <div class="t" id="dcTime">00:00</div>
-        <div class="v"><i id="dcDot"></i><span id="dcVal">–</span></div>
+        <span class="t" id="dcTime">00:00</span>
+        <span class="v"><i id="dcDot"></i><span id="dcVal">–</span></span>
         <div class="dc-bar" id="dcBar"><b id="dcMark"></b></div>
+        <div class="seg"><button type="button" id="dcPlay">Play one day</button></div>
       </div>
-      <button type="button" class="dc-play" id="dcPlay" aria-pressed="false">Pause</button>
     </section>
 
     <section class="card s12">
-      <div class="head"><div><h2>Daily carbon intensity</h2><p>Drag the slider or scroll on the chart to zoom. Shaded band: lowest to highest half-hour each day.</p></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><div class="seg" id="segTrend"></div><div class="seg" id="segBand"></div></div></div>
-      <div id="trend" class="chart" style="height:330px" role="img" aria-label="Daily mean carbon intensity over the period"></div>
+      <div class="head"><div><h2>Daily carbon intensity</h2><p>Drag the slider to zoom. The band runs from each day’s lowest to highest half-hour</p></div>
+        <div class="tools"><div class="seg" id="segTrend"></div><div class="seg" id="segBand"></div></div></div>
+      <div id="trend" class="chart" style="height:340px" role="img" aria-label="Daily mean carbon intensity over the period"></div>
     </section>
 
     <section class="card s7">
-      <div class="head"><div><h2>Every day at a glance</h2><p>Click any day to open it. Drag the colour handles to filter.</p></div></div>
-      <div id="calendar" class="chart" style="height:205px" role="img" aria-label="Calendar heatmap of daily mean intensity"></div>
+      <div class="head"><div><h2>Every day at a glance</h2><p>Select a day to open it. Drag the colour handles to filter</p></div></div>
+      <div id="calendar" class="chart" style="height:264px" role="img" aria-label="Calendar heatmap of daily mean intensity"></div>
     </section>
 
     <section class="card s5" aria-live="polite">
-      <div class="head"><div><p style="margin:0">Selected day</p><h3 class="daytitle" id="dayTitle"></h3></div></div>
-      <div class="stats" id="dayStats"></div>
-      <div class="daygrid">
-        <div id="dayLine" class="chart" style="height:180px" role="img" aria-label="Half-hourly intensity on the selected day"></div>
-        <div id="dayMix" class="chart" style="height:180px" role="img" aria-label="Generation mix on the selected day"></div>
-      </div>
+      <div class="head" style="margin-bottom:12px"><div><h2 id="dayTitle"></h2><p>Selected day</p></div></div>
+      <div class="daystats" id="dayStats"></div>
+      <div id="dayLine" class="chart" style="height:160px" role="img" aria-label="Half-hourly intensity on the selected day"></div>
+      <div id="dayMix"></div>
       <p class="note" id="dayNote"></p>
     </section>
 
     <section class="card s6">
-      <div class="head"><div><h2>Generation mix</h2><p>Share of generation reported by NESO.</p></div><div class="seg" id="segMix"></div></div>
+      <div class="head"><div><h2>Generation mix</h2><p>Share of generation reported by NESO</p></div><div class="seg" id="segMix"></div></div>
       <div id="mixArea"></div>
     </section>
 
     <section class="card s6">
       <div class="head"><div><h2>Where every record went</h2><p id="sankeySub"></p></div></div>
-      <div id="sankey" class="chart" style="height:290px" role="img" aria-label="Flow of records through the latest pipeline run"></div>
+      <ul class="rows flowrows" id="flow"></ul>
     </section>
 
     <section class="card s12">
-      <div class="head"><div><h2>What the data says</h2><p>Computed from the selected period. Associations, not proof of cause.</p></div></div>
-      <ul class="insights">${D.insights.map((i) => `<li><span class="ic">${ICONS[i.kind] || ICONS.clock}</span><div><b>${esc(i.title)}</b><span>${esc(i.text)}</span></div></li>`).join("")}</ul>
+      <div class="head"><div><h2>What the data says</h2><p>Computed from the selected period. Associations, not proof of cause</p></div></div>
+      <ul class="insights">${D.insights.map((i) => `<li><b>${esc(i.title)}</b><span>${esc(minus(i.text))}</span></li>`).join("")}</ul>
     </section>
   </section>`;
 
   page.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => go(b.dataset.go)));
-  document.getElementById("toExplore").onclick = () => document.getElementById("explore").scrollIntoView({ behavior: REDUCE ? "auto" : "smooth" });
-  const DAYS = Object.keys(D.clocks);
-  const setDay = (v) => { view.day = v; document.getElementById("dayCycleLbl").textContent = v;
-    document.querySelectorAll("#dayTabs button").forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === v))); drawBars(); };
-  document.getElementById("dayTabs").innerHTML = DAYS.map((o) => `<button type="button" aria-pressed="${o === view.day}">${esc(o)}</button>`).join("");
-  document.querySelectorAll("#dayTabs button").forEach((b) => b.addEventListener("click", () => setDay(b.textContent)));
-  document.getElementById("dayCycleBtn").onclick = () => setDay(DAYS[(DAYS.indexOf(view.day) + 1) % DAYS.length]);
-  const zIn = document.getElementById("zIn"), zOut = document.getElementById("zOut");
-  const setZoom = (half) => { view.half = half; zIn.setAttribute("aria-pressed", String(half)); zOut.setAttribute("aria-pressed", String(!half)); drawBars(); };
-  zIn.onclick = () => setZoom(true); zOut.onclick = () => setZoom(false);
-
-  if (REDUCE) document.querySelectorAll(".board svg").forEach((s) => s.pauseAnimations && s.pauseAnimations());
-  countUp(document.getElementById("kMean"), k.mean);
-  drawBars(); drawLolli(); drawAvgSpark();
-  dayCycle(); drawMix(); drawTrend(); drawCalendar(); drawDay(state.day); drawSankey();
+  drawBars(); drawWeekdays(); dayCycle(); drawMix(); drawTrend(); drawCalendar(); drawDay(state.day); drawFlow();
+  seg("segDays", Object.keys(D.clocks), view.day, (v) => { view.day = v; drawBars(); });
+  seg("segRes", ["Hourly", "Half-hourly"], view.half ? "Half-hourly" : "Hourly", (v) => { view.half = v === "Half-hourly"; drawBars(); });
   seg("segTrend", ["Mean", "Median", "Both"], state.trend, (v) => { state.trend = v; drawTrend(); });
   seg("segBand", ["Range band"], state.band ? "Range band" : "", () => { state.band = !state.band;
     document.querySelector("#segBand button").setAttribute("aria-pressed", String(state.band)); drawTrend(); });
@@ -693,7 +428,7 @@ function build() {
   requestAnimationFrame(postHeight);
 }
 
-/* Carbon clock as capsule bars: ink bars, the cleanest one in lime with its value in a bubble. */
+/* Carbon clock: neutral bars from a zero baseline, only the cleanest and the most intensive carry colour. */
 function drawBars() {
   const slots = D.clocks[view.day];
   let vals, labels;
@@ -705,46 +440,29 @@ function drawBars() {
   }
   const ok = vals.filter((v) => v !== null);
   if (!ok.length) return;
-  const lo = Math.min(...ok), hi = Math.max(...ok), best = vals.indexOf(lo), avg = ok.reduce((a, b) => a + b, 0) / ok.length;
+  const lo = Math.min(...ok), hi = Math.max(...ok), best = vals.indexOf(lo), worst = vals.indexOf(hi), avg = ok.reduce((a, b) => a + b, 0) / ok.length;
   document.getElementById("bestTime").textContent = labels[best];
-  document.getElementById("bestChip").textContent = `↓ ${fmt(((avg - lo) / avg) * 100)}% vs average`;
+  document.getElementById("bestChip").textContent = `${fmt(((avg - lo) / avg) * 100)}% below the daily average`;
   chart("bars").setOption({ ...base(),
-    grid: { left: 34, right: 4, top: 34, bottom: 22 },
+    grid: { left: 36, right: 0, top: 24, bottom: 24 },
     tooltip: { ...base().tooltip, trigger: "axis", axisPointer: { type: "none" },
-      formatter: (ps) => `${ps[0].axisValue}: <b>${fmt(ps[0].data.value ?? ps[0].data)}</b> gCO₂/kWh` },
-    xAxis: { type: "category", data: labels, axisLine: { show: false }, axisTick: { show: false },
-      axisLabel: { color: T.text2, fontSize: 10.5, interval: view.half ? 11 : 5 } },
-    yAxis: { type: "value", min: Math.max(0, Math.floor(lo * 0.8 / 10) * 10), splitNumber: 2, axisLabel: { color: T.text2, fontSize: 10.5, showMinLabel: false },
-      splitLine: { lineStyle: { color: T.border, type: "dashed" } } },
-    series: [{ type: "bar", barWidth: view.half ? "62%" : "64%",
-      data: vals.map((v, i) => ({ value: v, itemStyle: { color: i === best ? T.bright : T.ink, borderRadius: 999,
-        borderColor: i === best ? T.ink : "transparent", borderWidth: i === best ? 1 : 0 },
-        label: i === best ? { show: true, position: "top", distance: 8, formatter: () => `${fmt(lo)} g`, color: T.text, fontFamily: T.font,
-          fontSize: 11, fontWeight: 600, backgroundColor: T.surface, borderColor: T.border, borderWidth: 1, borderRadius: 999, padding: [4, 8] } : { show: false } })),
-      animationDelay: (i) => (REDUCE ? 0 : i * 18) }] }, { notMerge: true });
+      formatter: (ps) => `${ps[0].axisValue}: <b>${fmt(ps[0].data.value)}</b> gCO₂/kWh` },
+    xAxis: { type: "category", data: labels, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { ...tick(), interval: (view.half ? 2 : 1) * (innerWidth < 640 ? 6 : 3) - 1 } },
+    yAxis: { type: "value", min: 0, splitNumber: 3, axisLabel: tick(), splitLine: { lineStyle: { color: T.grid } } },
+    series: [{ type: "bar", barCategoryGap: "24%",
+      data: vals.map((v, i) => { const c = i === best ? T.accent : i === worst ? T.dirty : null;
+        return { value: v, itemStyle: { color: c || T.bar, borderRadius: [3, 3, 0, 0] },
+          label: { show: !!c, position: "top", distance: 6, formatter: () => fmt(v), color: c || T.text, fontFamily: T.font, fontSize: 13, fontWeight: 500 } }; }) }] }, { notMerge: true });
 }
 
-function drawAvgSpark() {
-  const dd = D.daily, roll = dd.mean.map((_, i) => { const w = dd.mean.slice(Math.max(0, i - 6), i + 1).filter((v) => v !== null);
-    return w.length ? Math.round(w.reduce((a, b) => a + b, 0) / w.length) : null; });
-  chart("avgSpark").setOption({ ...base(), grid: { left: 14, right: 14, top: 6, bottom: 8 },
-    tooltip: { ...base().tooltip, trigger: "axis", formatter: (ps) => `7 days to ${prettyDay(dd.dates[ps[0].dataIndex])}: <b>${fmt(ps[0].data)}</b> g` },
-    xAxis: { type: "category", show: false, data: dd.dates, boundaryGap: false }, yAxis: { type: "value", show: false, scale: true },
-    series: [{ type: "line", data: roll, showSymbol: false, smooth: 0.4, lineStyle: { width: 1.8, color: T.ink },
-      markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: T.text2, type: "dashed", width: 1 }, data: [{ type: "average" }] } }] });
-}
-/* Day of the week as lollipops: higher dot = more carbon-intensive; the cleanest day is lime. */
-function drawLolli() {
-  const w = D.weekdays, ok = w.mean.filter((v) => v !== null), el = document.getElementById("lolli");
-  if (!ok.length) { el.innerHTML = '<p class="muted">No data</p>'; return; }
-  const lo = Math.min(...ok), hi = Math.max(...ok), best = w.mean.indexOf(lo);
-  document.getElementById("lolliBest").textContent = `${w.labels[best]} ${fmt(lo)} g`;
-  el.innerHTML = w.labels.map((d, i) => { const v = w.mean[i];
-    const h = v === null ? 0 : 18 + ((v - lo) / ((hi - lo) || 1)) * 72;
-    return `<div class="c" role="listitem" aria-label="${d}: ${v === null ? "no data" : fmt(v) + " grams average over " + w.days[i] + " days"}${i === best ? ", cleanest" : ""}" title="${d}: ${fmt(v)} g (${w.days[i]} days)">
-      <div class="track">${v === null ? "" : `<div class="stem" style="height:${h}%"></div><div class="dot ${i === best ? "best" : ""}" style="bottom:${h}%"></div>`}
-</div>
-      <span class="d">${d.slice(0, 1)}</span></div>`; }).join("");
+/* Monday to Sunday as bars from zero; the cleanest day carries the accent. */
+function drawWeekdays() {
+  const w = D.weekdays, ok = w.mean.filter((v) => v !== null), el = document.getElementById("weekdays");
+  if (!ok.length) { el.innerHTML = '<li class="muted">No data</li>'; return; }
+  const lo = Math.min(...ok), hi = Math.max(...ok);
+  el.innerHTML = w.labels.map((d, i) => { const v = w.mean[i], best = v === lo;
+    return `<li class="${best ? "lead" : ""}" title="Average over ${w.days[i]} days"><span>${d}</span>
+      <span class="bar"><i style="width:${v === null ? 0 : (v / hi) * 100}%;${best ? `background:${T.accent}` : ""}"></i></span><span class="r">${fmt(v)}</span></li>`; }).join("");
 }
 
 function drawMix() {
@@ -752,36 +470,20 @@ function drawMix() {
   if (charts.mix) { charts.mix.dispose(); delete charts.mix; }
   if (state.mix === "Average") {
     const entries = Object.entries(D.mix), max = Math.max(...entries.map((e) => e[1]));
-    area.innerHTML = `<div class="mixwrap"><div id="mix" class="chart" style="height:250px" role="img" aria-label="Average generation mix"></div>
-      <ul class="mixlist">${entries.map(([f, v], i) => `<li data-i="${i}"><span class="dot" style="background:${T.fuels[f] || T.text2}"></span>
-        <span class="name">${esc(f)}</span><span class="bar"><i style="background:${T.fuels[f] || T.text2}" data-w="${(v / max) * 100}"></i></span>
-        <span class="pct">${fmt(v, 1)}%</span></li>`).join("")}</ul></div>`;
-    const c = chart("mix");
-    c.setOption({ ...base(), tooltip: { ...base().tooltip, formatter: (p) => `${p.name}: <b>${fmt(p.value, 1)}%</b>` },
-      series: [{ type: "pie", radius: ["56%", "84%"], center: ["50%", "50%"], padAngle: 2, itemStyle: { borderRadius: 8 }, avoidLabelOverlap: false,
-        label: { show: true, position: "center", formatter: () => `{n|${entries[0][0]}}\n{v|${fmt(entries[0][1], 0)}%}`,
-          rich: { n: { color: T.text2, fontSize: 12, fontFamily: T.font }, v: { color: T.text, fontSize: 24, fontWeight: 700, fontFamily: T.font } } },
-        labelLine: { show: false },
-        emphasis: { scale: true, scaleSize: 6, label: { show: true, formatter: (p) => `{n|${p.name}}\n{v|${fmt(p.value, 0)}%}` } },
-        data: entries.map(([f, v]) => ({ name: f, value: v, itemStyle: { color: T.fuels[f] || T.text2 } })) }] }, { notMerge: true });
-    requestAnimationFrame(() => area.querySelectorAll(".bar i").forEach((b) => (b.style.width = b.dataset.w + "%")));
-    const items = area.querySelectorAll(".mixlist li");
-    items.forEach((li) => {
-      li.addEventListener("mouseenter", () => { c.dispatchAction({ type: "highlight", seriesIndex: 0, dataIndex: +li.dataset.i }); li.classList.add("on"); });
-      li.addEventListener("mouseleave", () => { c.dispatchAction({ type: "downplay", seriesIndex: 0, dataIndex: +li.dataset.i }); li.classList.remove("on"); });
-    });
-    c.on("mouseover", (p) => items[p.dataIndex] && items[p.dataIndex].classList.add("on"));
-    c.on("mouseout", (p) => items[p.dataIndex] && items[p.dataIndex].classList.remove("on"));
+    area.innerHTML = `<div class="stack" style="height:32px;margin:0 0 12px" role="img" aria-label="Average generation mix as one bar">${entries.map(([f, v]) =>
+        `<i style="flex:${v};background:${T.fuels[f] || T.text3}" title="${esc(f)}: ${fmt(v, 1)}%"></i>`).join("")}</div>
+      <ul class="rows mixrows short">${entries.map(([f, v]) => `<li><span class="dot" style="background:${T.fuels[f] || T.text3}"></span><span class="cap">${esc(f)}</span>
+        <span class="bar"><i style="width:${(v / max) * 100}%;background:${T.fuels[f] || T.text3}"></i></span><span class="r">${fmt(v, 1)}%</span></li>`).join("")}</ul>`;
   } else {
-    area.innerHTML = '<div id="mix" class="chart" style="height:260px" role="img" aria-label="Generation mix by month"></div>';
+    area.innerHTML = '<div id="mix" class="chart" style="height:360px" role="img" aria-label="Generation mix by month"></div>';
     const m = D.monthly, fuels = Object.keys(D.mix);
     chart("mix").setOption({ ...base(), tooltip: { ...base().tooltip, trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: (v) => `${fmt(v, 1)}%` },
-      legend: { type: "scroll", bottom: 0, icon: "circle", textStyle: { color: T.text, fontSize: 12 }, pageTextStyle: { color: T.text2 } },
+      legend: { type: "scroll", bottom: 0, icon: "roundRect", itemWidth: 8, itemHeight: 8, formatter: (n) => n[0].toUpperCase() + n.slice(1), textStyle: { color: T.text2, fontSize: 12 }, pageTextStyle: { color: T.text2 } },
       grid: { left: 40, right: 10, top: 10, bottom: 50 },
       xAxis: { type: "category", data: m.months, ...axisCommon(), splitLine: { show: false } },
-      yAxis: { type: "value", max: 100, ...axisCommon(), axisLabel: { color: T.text2, formatter: "{value}%" } },
+      yAxis: { type: "value", max: 100, ...axisCommon(), axisLabel: { ...tick(), formatter: "{value}%" } },
       series: fuels.map((f) => ({ name: f, type: "bar", stack: "mix", data: m.series[f], barWidth: "60%",
-        itemStyle: { color: T.fuels[f] || T.text2 }, emphasis: { focus: "series" } })) }, { notMerge: true });
+        itemStyle: { color: T.fuels[f] || T.text3 }, emphasis: { focus: "series" } })) }, { notMerge: true });
   }
   postHeight();
 }
@@ -791,29 +493,29 @@ function drawTrend() {
   if (state.band) {
     series.push({ name: "low", type: "line", data: dd.min, stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, silent: true, tooltip: { show: false } });
     series.push({ name: "Range", type: "line", data: band, stack: "band", showSymbol: false, lineStyle: { opacity: 0 }, silent: true,
-                  areaStyle: { color: T.accent + "1F" }, tooltip: { show: false } });
+                  areaStyle: { color: T.bar + "40" }, tooltip: { show: false } });
   }
-  if (state.trend !== "Median") series.push({ name: "Mean", type: "line", data: dd.mean, showSymbol: false, smooth: 0.25,
-    lineStyle: { width: 2.4, color: T.accent }, itemStyle: { color: T.accent },
-    areaStyle: state.band ? undefined : { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: T.accent + "40" }, { offset: 1, color: T.accent + "00" }]) },
-    markPoint: { symbol: "pin", symbolSize: 44, label: { color: T.text, fontSize: 11, fontWeight: 600, fontFamily: T.font },
-      formatter: (p) => fmt(p.value), data: [{ type: "min", name: "Cleanest day", itemStyle: { color: T.scale[0] } }, { type: "max", name: "Dirtiest day", itemStyle: { color: T.scale[4] } }] },
-    markLine: { symbol: "none", lineStyle: { color: T.text2, type: "dashed" }, label: { color: T.text2, position: "insideEndTop", formatter: (p) => `period mean ${fmt(p.value)}`, fontFamily: T.font },
+  if (state.trend !== "Median") series.push({ name: "Mean", type: "line", data: dd.mean, showSymbol: false, smooth: 0.2,
+    lineStyle: { width: 1.5, color: T.text }, itemStyle: { color: T.text },
+    markPoint: { symbol: "circle", symbolSize: 8, label: { fontSize: 13, fontWeight: 500, fontFamily: T.font, distance: 6, formatter: (p) => fmt(p.value) },
+      data: [{ type: "min", name: "Cleanest day", itemStyle: { color: T.accent }, label: { position: "bottom", color: T.accent } },
+        { type: "max", name: "Most intensive day", itemStyle: { color: T.dirty }, label: { position: "top", color: T.dirty } }] },
+    markLine: { symbol: "none", lineStyle: { color: T.text3, type: "dashed" }, label: { color: T.text2, position: "end", formatter: (p) => `mean ${fmt(p.value)}`, fontFamily: T.font },
       data: [{ type: "average", name: "Period mean" }] } });
   if (state.trend !== "Mean") series.push({ name: "Median", type: "line", data: dd.median, showSymbol: false, smooth: 0.25,
-    lineStyle: { width: 1.8, color: T.accent2, type: state.trend === "Both" ? "dashed" : "solid" }, itemStyle: { color: T.accent2 } });
+    lineStyle: { width: 1.5, color: state.trend === "Both" ? T.text3 : T.text }, itemStyle: { color: T.text3 } });
   chart("trend").setOption({ ...base(),
-    grid: { left: 44, right: 18, top: 28, bottom: 64 },
+    grid: { left: 40, right: 72, top: 32, bottom: 64 },
     tooltip: { ...base().tooltip, trigger: "axis", axisPointer: { type: "line", lineStyle: { color: T.text2, type: "dashed" } },
       formatter: (ps) => { const i = ps[0].dataIndex; return `<b>${prettyDay(dd.dates[i])}</b><br>` +
         `Mean <b>${fmt(dd.mean[i])}</b>, median ${fmt(dd.median[i])}<br>Lowest ${fmt(dd.min[i])}, highest ${fmt(dd.max[i])} gCO₂/kWh`; } },
     xAxis: { type: "category", data: dd.dates, boundaryGap: false, ...axisCommon(), splitLine: { show: false },
-      axisLabel: { color: T.text2, fontSize: 11, formatter: (v) => shortDay(v), hideOverlap: true } },
-    yAxis: { type: "value", name: "gCO₂/kWh", nameTextStyle: { color: T.text2, fontSize: 11 }, ...axisCommon() },
-    dataZoom: [{ type: "inside" }, { type: "slider", height: 22, bottom: 14, borderColor: T.border, backgroundColor: T.bg,
-      fillerColor: T.accent + "26", dataBackground: { lineStyle: { color: T.text2 }, areaStyle: { color: T.text2 + "33" } },
-      selectedDataBackground: { lineStyle: { color: T.accent }, areaStyle: { color: T.accent + "40" } },
-      handleStyle: { color: T.accent, borderColor: T.accent }, moveHandleStyle: { color: T.accent + "88" }, textStyle: { color: T.text2 },
+      axisLabel: { ...tick(), formatter: (v) => shortDay(v), hideOverlap: true } },
+    yAxis: { type: "value", name: "gCO₂/kWh", nameTextStyle: { color: T.text3, fontSize: 12, align: "left", padding: [0, 0, 0, -36] }, ...axisCommon() },
+    dataZoom: [{ type: "inside", zoomOnMouseWheel: "ctrl", moveOnMouseWheel: false }, { type: "slider", height: 24, bottom: 8, borderColor: T.border, backgroundColor: "transparent", borderRadius: 4,
+      fillerColor: T.bar + "33", dataBackground: { lineStyle: { color: T.bar }, areaStyle: { color: T.bar + "33" } },
+      selectedDataBackground: { lineStyle: { color: T.text3 }, areaStyle: { color: T.bar + "55" } },
+      handleStyle: { color: T.surface2, borderColor: T.text3 }, moveHandleSize: 0, textStyle: { color: T.text3 }, brushSelect: false,
       labelFormatter: (i) => shortDay(dd.dates[i] || "") }],
     series }, { notMerge: true });
 }
@@ -821,21 +523,22 @@ function drawCalendar() {
   const dd = D.daily, data = dd.dates.map((x, i) => [x, dd.mean[i]]).filter((r) => r[1] !== null);
   const vals = data.map((r) => r[1]), lo = Math.floor(Math.min(...vals)), hi = Math.ceil(Math.max(...vals));
   const c = chart("calendar");
-  const sel = () => ({ name: "Selected", type: "effectScatter", coordinateSystem: "calendar", data: [[state.day, 1]], symbolSize: 13,
-    rippleEffect: { scale: REDUCE ? 1 : 2.6, brushType: "stroke", period: 3, color: T.accent }, itemStyle: { color: "transparent", borderColor: T.accent, borderWidth: 2 },
+  const sel = () => ({ name: "Selected", type: "scatter", coordinateSystem: "calendar", data: [[state.day, 1]], symbol: "rect", symbolSize: 16,
+    itemStyle: { color: "transparent", borderColor: T.text, borderWidth: 2 },
     silent: true, zlevel: 2, tooltip: { show: false } });
   c.setOption({ ...base(),
-    tooltip: { ...base().tooltip, formatter: (p) => p.seriesType === "heatmap" ? `<b>${prettyDay(p.data[0])}</b><br>Daily mean <b>${fmt(p.data[1])}</b> gCO₂/kWh<br><span style="color:${T.text2}">Click to open this day</span>` : "" },
-    visualMap: { min: lo, max: hi, calculable: true, orient: "horizontal", left: "center", bottom: 0, itemWidth: 12, itemHeight: 180,
+    tooltip: { ...base().tooltip, formatter: (p) => p.seriesType === "heatmap" ? `<b>${prettyDay(p.data[0])}</b><br>Daily mean <b>${fmt(p.data[1])}</b> gCO₂/kWh<br><span style="color:${T.text2}">Select to open this day</span>` : "" },
+    visualMap: { min: lo, max: hi, calculable: true, orient: "horizontal", left: "center", bottom: 0, itemWidth: 12, itemHeight: 200, textGap: 16,
       inRange: { color: T.scale }, textStyle: { color: T.text2, fontSize: 11 }, seriesIndex: 0, formatter: (v) => `${Math.round(v)} g` },
-    calendar: { range: [dd.dates[0], dd.dates[dd.dates.length - 1]], top: 26, left: 34, right: 10, cellSize: ["auto", 14],
-      itemStyle: { color: T.surface2, borderColor: T.surface, borderWidth: 3, borderRadius: 3 }, splitLine: { show: false },
-      dayLabel: { firstDay: 1, color: T.text2, fontSize: 10, nameMap: ["S", "M", "T", "W", "T", "F", "S"] },
+    calendar: { range: [dd.dates[0], dd.dates[dd.dates.length - 1]], top: 26, left: 34, right: 10, cellSize: ["auto", 24],
+      itemStyle: { color: T.surface2, borderColor: T.surface, borderWidth: 2, borderRadius: 2 }, splitLine: { show: false },
+      dayLabel: { firstDay: 1, ...tick(), nameMap: ["S", "M", "T", "W", "T", "F", "S"] },
       // Hide the label of a partial first or last month (a few days only), where it would collide with its neighbour.
-      monthLabel: { color: T.text2, fontSize: 11, formatter: (p) => {
+      monthLabel: { ...tick(), formatter: (p) => {
         const ym = `${p.yyyy}-${p.MM}`, first = dd.dates[0], last = dd.dates[dd.dates.length - 1];
         if (ym === first.slice(0, 7) && +first.slice(8) > 24) return "";
         if (ym === last.slice(0, 7) && +last.slice(8) < 8) return "";
+        if (innerWidth < 640 && +p.MM % 2) return "";  // every other month on phones
         return p.nameMap; } }, yearLabel: { show: false } },
     series: [{ type: "heatmap", coordinateSystem: "calendar", data, emphasis: { itemStyle: { borderColor: T.text, borderWidth: 1.5 } } }, sel()] });
   c.on("click", (p) => { if (p.seriesType === "heatmap") { state.day = p.data[0]; c.setOption({ series: [{}, sel()] }); drawDay(state.day); } });
@@ -848,42 +551,36 @@ function drawDay(iso) {
   const mean = valid.reduce((a, r) => a + r[0], 0) / valid.length;
   const mn = valid.reduce((a, r) => (r[0] < a[0] ? r : a)), mx = valid.reduce((a, r) => (r[0] > a[0] ? r : a));
   document.getElementById("dayStats").innerHTML =
-    `<div class="stat"><b>${fmt(mean)}</b><span>day mean</span></div>` +
-    `<div class="stat"><b style="color:${T.scale[0]}">${fmt(mn[0])}</b><span>low at ${slotLabel(mn[1])}</span></div>` +
-    `<div class="stat"><b style="color:${T.scale[4]}">${fmt(mx[0])}</b><span>high at ${slotLabel(mx[1])}</span></div>`;
+    `<div><b>${fmt(mean)}</b><span>day mean</span></div><div><b class="good">${fmt(mn[0])}</b><span>low at ${slotLabel(mn[1])}</span></div>` +
+    `<div><b class="bad">${fmt(mx[0])}</b><span>high at ${slotLabel(mx[1])}</span></div>`;
   const b = day.best2h;
-  document.getElementById("dayNote").textContent = b === null || b === undefined ? "No complete 2-hour window on this day."
-    : `Cleanest 2 hours this day: ${slotLabel(b)} to ${slotLabel((b + 4) % 48)} (highlighted). Times are UK wall-clock.`;
+  document.getElementById("dayNote").textContent = b === null || b === undefined ? "No complete 2-hour window on this day"
+    : `Cleanest 2 hours this day: ${slotLabel(b)} to ${slotLabel((b + 4) % 48)} (shaded). Times are UK local`;
   const allVals = Object.values(D.days).flatMap((x) => x.slots).filter((v) => v !== null);
   chart("dayLine").setOption({ ...base(), grid: { left: 36, right: 8, top: 12, bottom: 24 },
     tooltip: { ...base().tooltip, trigger: "axis", formatter: (ps) => `${ps[0].axisValue}: <b>${fmt(ps[0].data)}</b> gCO₂/kWh` },
-    xAxis: { type: "category", data: SLOTS, boundaryGap: false, ...axisCommon(), splitLine: { show: false }, axisLabel: { color: T.text2, fontSize: 10, interval: 11 } },
-    yAxis: { type: "value", ...axisCommon(), min: (v) => Math.max(0, Math.floor(v.min * 0.9)) },
+    xAxis: { type: "category", data: SLOTS, boundaryGap: false, ...axisCommon(), splitLine: { show: false }, axisLabel: { ...tick(), interval: 11 } },
+    yAxis: { type: "value", ...axisCommon(), min: 0, splitNumber: 3 },
     visualMap: { show: false, seriesIndex: 0, dimension: 1, min: Math.min(...allVals), max: Math.max(...allVals), inRange: { color: T.scale } },
-    series: [{ type: "line", data: s, smooth: 0.3, showSymbol: false, connectNulls: false, lineStyle: { width: 3 },
-      areaStyle: { opacity: 0.12 },
-      markArea: b === null || b === undefined ? undefined : { silent: true, itemStyle: { color: T.accent + "18", borderColor: T.accent, borderWidth: 1, borderType: "dashed" },
+    series: [{ type: "line", data: s, smooth: 0.3, showSymbol: false, connectNulls: false, lineStyle: { width: 2 },
+      markArea: b === null || b === undefined ? undefined : { silent: true, itemStyle: { color: T.accentBg },
         data: [[{ xAxis: SLOTS[b] }, { xAxis: SLOTS[Math.min(b + 4, 47)] }]] } }] }, { notMerge: true });
   const mix = Object.entries(day.mix).sort((a, b2) => b2[1] - a[1]);
-  chart("dayMix").setOption({ ...base(), tooltip: { ...base().tooltip, formatter: (p) => `${p.name}: <b>${fmt(p.value, 1)}%</b>` },
-    series: [{ type: "pie", radius: ["52%", "80%"], center: ["50%", "50%"], padAngle: 2, itemStyle: { borderRadius: 4 }, avoidLabelOverlap: false,
-      label: { show: true, position: "center", formatter: () => mix.length ? `{a|${mix[0][0]}}\n{b|${fmt(mix[0][1], 0)}%}` : "", rich: {
-        a: { color: T.text2, fontSize: 11, fontFamily: T.font, textTransform: "capitalize" }, b: { color: T.text, fontSize: 18, fontWeight: 700, fontFamily: T.font } } },
-      emphasis: { label: { show: true, formatter: (p) => `{a|${p.name}}\n{b|${fmt(p.value, 0)}%}` } }, labelLine: { show: false },
-      data: mix.map(([f, v]) => ({ name: f, value: v, itemStyle: { color: T.fuels[f] || T.text2 } })) }] }, { notMerge: true });
+  document.getElementById("dayMix").innerHTML = !mix.length ? '<p class="note">No generation mix for this day</p>'
+    : `<div class="stack" role="img" aria-label="Generation mix on the selected day">${mix.map(([f, v]) => `<i style="flex:${v};background:${T.fuels[f] || T.text3}" title="${esc(f)}: ${fmt(v, 1)}%"></i>`).join("")}</div>
+      <div class="legend">${mix.slice(0, 4).map(([f, v]) => `<span><i class="dot" style="background:${T.fuels[f] || T.text3}"></i>${esc(f)} ${fmt(v)}%</span>`).join("")}</div>`;
 }
-function drawSankey() {
-  const s = D.sankey, sub = document.getElementById("sankeySub");
-  if (!s) { sub.textContent = "No pipeline run with extracted records is recorded yet."; return; }
-  sub.textContent = `Intensity records in the latest data run (${s.started}, ${s.status}). Re-runs show up as updates, never duplicates.`;
-  const color = { "Fetched from API": T.accent2, "Passed validation": T.accent, "Rejected and logged": T.error, "Exact duplicates": T.warn,
-    "Loaded to DuckDB": T.accent, "New half-hours": T.fuels.hydro, "Updated existing": T.scale[1], "Outside range or merged": T.text2 };
-  chart("sankey").setOption({ ...base(), tooltip: { ...base().tooltip, formatter: (p) => p.dataType === "edge"
-      ? `${p.data.source} → ${p.data.target}: <b>${fmt(p.data.value)}</b>` : `${p.name}: <b>${fmt(p.value)}</b>` },
-    series: [{ type: "sankey", left: 6, right: 190, top: 10, bottom: 10, nodeWidth: 14, nodeGap: 18, draggable: true, layoutIterations: 32,
-      emphasis: { focus: "adjacency" }, lineStyle: { color: "gradient", curveness: 0.5, opacity: 0.28 },
-      label: { color: T.text, fontFamily: T.font, fontSize: 12.5, formatter: (p) => `${p.name}  {v|${fmt(p.value)}}`, rich: { v: { color: T.text2, fontSize: 12 } } },
-      data: s.nodes.map((n) => ({ ...n, itemStyle: { color: color[n.name] || T.text2, borderWidth: 0 } })), links: s.links }] });
+/* The latest run as a ledger: each stage with its outcomes indented under it. */
+function drawFlow() {
+  const s = D.sankey, sub = document.getElementById("sankeySub"), el = document.getElementById("flow");
+  if (!s) { sub.textContent = "No pipeline run with extracted records is recorded yet"; return; }
+  sub.textContent = `Intensity records in the latest data run, ${s.started} (${s.status}). Re-runs update rows and never duplicate them`;
+  const into = (name) => s.links.filter((l) => l.target === name).reduce((a, l) => a + l.value, 0);
+  const total = s.links.filter((l) => l.source === "Fetched from API").reduce((a, l) => a + l.value, 0);
+  const rows = [["Fetched from API", total], ["Passed validation"], ["Rejected and logged", null, 1], ["Exact duplicates", null, 1],
+    ["Loaded to DuckDB"], ["Outside range or merged", null, 1], ["New half-hours", null, 1], ["Updated existing", null, 1]];
+  el.innerHTML = rows.map(([name, v, child]) => { const n = v ?? into(name);
+    return `<li class="${child ? "sub" : ""}"><span>${name}</span><span class="bar"><i style="width:${total ? (n / total) * 100 : 0}%;${name.startsWith("Rejected") ? `background:${T.dirty}` : ""}"></i></span><span class="r">${fmt(n)}</span></li>`; }).join("");
 }
 </script>
 </body>

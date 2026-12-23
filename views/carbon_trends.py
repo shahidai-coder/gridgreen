@@ -3,16 +3,27 @@ import streamlit as st
 from gridgreen.analytics import heatmap_matrix, monthly_summary, profile, resample_intensity
 from gridgreen.ui import charts
 from gridgreen.ui.animated import grid_replay
-from gridgreen.ui.banners import page_banner
-from gridgreen.ui.components import csv_download, footer, get_context, no_data_state, note, plot, topbar
+from gridgreen.ui.components import (
+    csv_download,
+    footer,
+    get_context,
+    no_data_state,
+    note,
+    plot,
+    table,
+    topbar,
+)
 
 ctx = get_context()
-topbar("Carbon Trends", ctx)
+topbar(
+    "Carbon trends",
+    ctx,
+    "How intensity moves through the day, the week and the seasons, from half-hourly NESO estimates.",
+)
 if ctx is None:
     no_data_state()
     footer()
     st.stop()
-page_banner("trends")
 f = ctx.frame
 days = f["local_date"].nunique()
 
@@ -85,19 +96,19 @@ else:
 
 st.subheader("Monthly summary")
 ms = monthly_summary(f)
-st.dataframe(
+table(
     ms,
-    hide_index=True,
-    column_config={
-        "year_month": "Month",
-        "mean": st.column_config.NumberColumn("Mean (gCO₂/kWh)", format="%.0f"),
-        "median": st.column_config.NumberColumn("Median", format="%.0f"),
-        "min": st.column_config.NumberColumn("Min", format="%.0f"),
-        "max": st.column_config.NumberColumn("Max", format="%.0f"),
-        "n": st.column_config.NumberColumn("Half-hours", format="%d"),
-        "days": st.column_config.NumberColumn("Days"),
-        "zero_carbon_share": st.column_config.NumberColumn("Zero-carbon share (%)", format="%.1f"),
+    {
+        "year_month": ("Month", None),
+        "mean": ("Mean (gCO₂/kWh)", "{:.0f}"),
+        "median": ("Median", "{:.0f}"),
+        "min": ("Lowest", "{:.0f}"),
+        "max": ("Highest", "{:.0f}"),
+        "n": ("Half-hours", "{:,.0f}"),
+        "days": ("Days", "{:.0f}"),
+        "zero_carbon_share": ("Zero-carbon share (%)", "{:.1f}"),
     },
+    max_height=640,
 )
 csv_download(ms, "Download monthly summary (CSV)", "gridgreen_monthly_summary.csv", "gg_dl_monthly")
 footer()

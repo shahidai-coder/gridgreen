@@ -2,34 +2,35 @@ import streamlit as st
 
 from gridgreen.analytics import best_windows
 from gridgreen.ui import charts
-from gridgreen.ui.banners import page_banner
 from gridgreen.ui.components import (
+    Kpi,
     csv_download,
     day_month_year,
     empty_state,
     fmt_local,
     footer,
     get_context,
-    kpi,
+    kpi_row,
     no_data_state,
     note,
     plot,
     signed,
+    table,
     topbar,
 )
 
 ctx = get_context()
-topbar("Best Time to Use", ctx)
+topbar(
+    "Best time to use",
+    ctx,
+    "The historical windows with the lowest average intensity for a load that can wait, "
+    "such as charging an EV or a heat pump boost.",
+)
 if ctx is None:
     no_data_state()
     footer()
     st.stop()
-page_banner("best")
 
-st.markdown(
-    "Pick how long your flexible load runs, such as charging an EV or running a heat pump boost. "
-    "GridGreen finds the historical windows in the selected period with the lowest average carbon intensity."
-)
 DUR = {"30 min": 30, "1 hour": 60, "2 hours": 120, "3 hours": 180, "4 hours": 240, "6 hours": 360}
 # Duration gets its own row so all six options fit on a 1280px laptop screen.
 dur_label = st.segmented_control(
@@ -64,25 +65,32 @@ st.caption(
     "Historical analytical recommendation. It describes what already happened, not a forecast or a "
     "guarantee of future grid conditions."
 )
-a, bb, c, d = st.columns(4)
-with a:
-    kpi(
+kpi_row(
+    Kpi(
         "Cleanest window found",
         b["start_local"].strftime("%H:%M"),
         "",
         f"{b['start_local']:%a} {day_month_year(b['start_local'])} until {b['end_local']:%H:%M}",
-    )
-with bb:
-    kpi("Mean intensity in window", f"{b['mean_intensity']:.0f}", "gCO₂/kWh")
-with c:
-    kpi("Compared with baseline", signed(res.pct_vs_baseline), "%", f"Baseline {res.baseline:.0f} gCO₂/kWh")
-with d:
-    kpi(
-        "Valid half-hours",
-        f"{int(b['n_valid'])} of {k}",
+    ),
+    Kpi(
+        "Mean intensity in window",
+        f"{b['mean_intensity']:.0f}",
+        "gCO₂/kWh",
+        f"{int(b['n_valid'])} of {k} half-hours have a value",
+    ),
+    Kpi(
+        "Compared with baseline",
+        f"{signed(res.pct_vs_baseline)}%",
         "",
-        f"{res.n_candidates:,} candidate windows; {res.n_rejected_incomplete:,} excluded for low coverage",
-    )
+        f"Baseline {res.baseline:.0f} gCO₂/kWh",
+    ),
+    Kpi(
+        "Candidate windows",
+        f"{res.n_candidates:,}",
+        "",
+        f"{res.n_rejected_incomplete:,} excluded for low coverage",
+    ),
+)
 
 typ = res.typical
 best_t = typ.loc[typ["mean"].idxmin()]
@@ -102,17 +110,17 @@ top = res.top.assign(
     start=lambda x: x["start_local"].map(fmt_local),
     end=lambda x: x["end_local"].dt.strftime("%H:%M"),
     vs_baseline=lambda x: (x["mean_intensity"] - res.baseline) / res.baseline * 100,
+    coverage_pct=lambda x: x["coverage"] * 100,
 )
-st.dataframe(
-    top[["start", "end", "mean_intensity", "vs_baseline", "n_valid", "coverage"]],
-    hide_index=True,
-    column_config={
-        "start": "Start (UK local)",
-        "end": "End",
-        "mean_intensity": st.column_config.NumberColumn("Mean (gCO₂/kWh)", format="%.0f"),
-        "vs_baseline": st.column_config.NumberColumn("vs baseline", format="%+.1f%%"),
-        "n_valid": "Valid half-hours",
-        "coverage": st.column_config.ProgressColumn("Coverage", min_value=0, max_value=1, format="percent"),
+table(
+    top,
+    {
+        "start": ("Start (UK local)", None),
+        "end": ("End", None),
+        "mean_intensity": ("Mean (gCO₂/kWh)", "{:.0f}"),
+        "vs_baseline": ("vs baseline", "{:+.1f}%"),
+        "n_valid": ("Valid half-hours", "{:.0f}"),
+        "coverage_pct": ("Coverage", "{:.0f}%"),
     },
 )
 csv_download(

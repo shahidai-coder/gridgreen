@@ -10,7 +10,7 @@ import json
 
 import numpy as np
 import pandas as pd
-import streamlit.components.v1 as components
+import streamlit as st
 
 from gridgreen.ui import theme
 
@@ -42,55 +42,44 @@ def grid_replay(df: pd.DataFrame, value: str = "actual", height: int = 430) -> b
         "scale": [[s, c] for s, c in theme.pal().INTENSITY_SCALE],
     }
     html = _HTML.replace("__DATA__", json.dumps(payload, separators=(",", ":")))
-    for token in (
-        "ON_INK",
-        "INK",
-        "ON_ACCENT",
-        "TEXT_2",
-        "FOREST",
-        "EMERALD",
-        "LIME",
-        "TEXT",
-        "BORDER",
-        "SURFACE",
-        "GRID",
-    ):
+    # Longest names first, so __TEXT_2__ is not read as __TEXT__.
+    for token in ("SURFACE_2", "SURFACE", "ACCENT", "TEXT_2", "TEXT_3", "TEXT", "BORDER", "GRID"):
         html = html.replace(f"__{token}__", getattr(theme.pal(), token))
-    html = html.replace("__FONT__", theme.FONT_STACK)
-    components.html(html, height=height)
+    html = html.replace("__FACES__", theme.font_faces("app/static"))
+    html = html.replace("__FONT__", theme.FONT_STACK).replace("__MONO__", theme.MONO_STACK)
+    st.iframe(html, height=height)
     return True
 
 
 _HTML = r"""
 <!DOCTYPE html><html><head><meta charset="utf-8">
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap');
-  :root { --forest:__FOREST__; --emerald:__EMERALD__; --lime:__LIME__; --text:__TEXT__; --text2:__TEXT_2__; --border:__BORDER__; }
+  __FACES__
   * { box-sizing: border-box; }
-  body { margin:0; font: 13px/1.4 __FONT__; color: var(--text); background: transparent; }
-  .card { background:__SURFACE__; border:1px solid var(--border); border-radius:14px; padding:14px 16px 10px; }
-  .top { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin-bottom:10px; }
-  h3 { font: 600 16px/1.2 __FONT__; letter-spacing:-0.01em; margin:0; flex: 1 1 260px; }
-  button { font: 600 13px/1 __FONT__; border:0; border-radius:999px; padding:8px 14px; cursor:pointer;
-           background: __INK__; color: __ON_INK__; min-width: 74px; }
-  button:hover { filter: brightness(1.12); }
-  button:focus-visible, input:focus-visible { outline:2px solid var(--emerald); outline-offset:2px; }
-  .date { font-variant-numeric: tabular-nums; color: var(--text2); min-width: 120px; }
-  input[type=range] { flex: 1 1 160px; accent-color: var(--emerald); }
+  body { margin:0; font: 400 14px/20px __FONT__; color: __TEXT__; background: transparent; }
+  .card { background:__SURFACE__; border:1px solid __BORDER__; border-radius:12px; padding:20px; }
+  .top { display:flex; flex-wrap:wrap; align-items:center; gap:12px 16px; margin-bottom:16px; }
+  h3 { font: 500 16px/24px __FONT__; margin:0; flex: 1 1 260px; }
+  button { font: 500 14px/20px __FONT__; border:1px solid __BORDER__; border-radius:8px; padding:6px 16px; cursor:pointer;
+           background: __SURFACE_2__; color: __TEXT__; min-width: 80px; transition: border-color 150ms cubic-bezier(.22,1,.36,1); }
+  button:hover { border-color: __TEXT_3__; }
+  button:focus-visible, input:focus-visible { outline:2px solid __ACCENT__; outline-offset:2px; }
+  .date { font-variant-numeric: tabular-nums; color: __TEXT_2__; min-width: 124px; }
+  input[type=range] { flex: 1 1 160px; accent-color: __TEXT_2__; }
   .stage { position:relative; }
   canvas { display:block; width:100%; height:300px; cursor:crosshair; }
-  .tip { position:absolute; pointer-events:none; background:var(--forest); color:#fff; font-weight:600; font-size:12.5px;
-         padding:6px 9px; border-radius:8px; white-space:nowrap; opacity:0; transition:opacity .1s; transform:translate(-50%,-120%);
+  .tip { position:absolute; pointer-events:none; background:__SURFACE_2__; color:__TEXT__; border:1px solid __BORDER__; font-size:13px;
+         padding:4px 8px; border-radius:8px; white-space:nowrap; opacity:0; transition:opacity 120ms; transform:translate(-50%,-120%);
          font-variant-numeric: tabular-nums; }
   .tip.on { opacity:1; }
-  .foot { display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px; color:var(--text2); font-size:12px; margin-top:8px; }
+  .foot { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 16px; color:__TEXT_3__; font-size:13px; margin-top:12px; }
   .legend { display:inline-flex; align-items:center; gap:8px; }
-  .legend i { width:110px; height:8px; border-radius:4px; display:inline-block; }
+  .legend i { width:112px; height:8px; border-radius:2px; display:inline-block; }
 </style></head><body>
 <div class="card">
   <div class="top">
-    <h3>Replay of every half-hour in the period</h3>
-    <button id="play" aria-label="Pause replay">Pause</button>
+    <h3>Every half-hour in the period</h3>
+    <button id="play" aria-label="Replay">Replay</button>
     <input id="scrub" type="range" min="1" value="1" aria-label="Replay position">
     <span class="date" id="date" aria-live="off"></span>
   </div>
@@ -99,7 +88,7 @@ _HTML = r"""
     <div class="tip" id="tip"></div>
   </div>
   <div class="foot">
-    <span>Columns are days, rows are UK local time. Hover for the value. Blank cells have no data.</span>
+    <span>Columns are days, rows are UK local time. Blank cells have no data</span>
     <span class="legend" id="legend"></span>
   </div>
 </div>
@@ -109,7 +98,6 @@ const N = D.days.length, ROWS = 48, LEFT = 40, BOTTOM = 18, TOP = 8;
 const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
 const play = document.getElementById("play"), scrub = document.getElementById("scrub");
 const dateEl = document.getElementById("date"), tip = document.getElementById("tip");
-const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const stops = D.scale.map(([s, c]) => [s, parseInt(c.slice(1,3),16), parseInt(c.slice(3,5),16), parseInt(c.slice(5,7),16)]);
 document.getElementById("legend").innerHTML =
   `${Math.round(D.zmin)} <i style="background:linear-gradient(90deg,${D.scale.map(s=>s[1]).join(",")})"></i> ${Math.round(D.zmax)} gCO₂/kWh`;
@@ -126,7 +114,7 @@ function color(v) {
 const fmtDay = (iso) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric", timeZone:"UTC" });
 const slotLabel = (r) => `${String(r >> 1).padStart(2,"0")}:${r & 1 ? "30" : "00"}`;
 
-let W = 0, H = 0, cw = 0, ch = 0, shown = reduce ? N : 0, playing = !reduce, started = reduce, raf = 0, hover = null;
+let W = 0, H = 0, cw = 0, ch = 0, shown = N, playing = false, raf = 0, hover = null;
 
 function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2), rect = canvas.getBoundingClientRect();
@@ -141,12 +129,12 @@ function draw() {
     const row = D.rows[r];
     for (let d = 0; d < k; d++) {
       const v = row[d]; if (v === null) continue;
-      ctx.fillStyle = color(v); ctx.fillRect(LEFT + d * cw, TOP + r * ch, Math.ceil(cw), Math.ceil(ch));
+      ctx.fillStyle = color(v); ctx.fillRect(LEFT + d * cw, TOP + r * ch, Math.ceil(cw) + 0.5, Math.ceil(ch) + 0.5);
     }
   }
-  if (k > 0 && k < N) { ctx.fillStyle = "__LIME__"; ctx.fillRect(LEFT + k * cw - 1, TOP, 2.5, ROWS * ch); }
-  if (hover && hover.d < k) { ctx.strokeStyle = "__FOREST__"; ctx.lineWidth = 1.5; ctx.strokeRect(LEFT + hover.d * cw, TOP + hover.r * ch, Math.max(cw, 2), ch); }
-  ctx.fillStyle = "__TEXT_2__"; ctx.font = "11px __FONT__"; ctx.textBaseline = "middle"; ctx.textAlign = "right";
+  if (k > 0 && k < N) { ctx.fillStyle = "__TEXT__"; ctx.fillRect(LEFT + k * cw - 1, TOP, 2.5, ROWS * ch); }
+  if (hover && hover.d < k) { ctx.strokeStyle = "__TEXT__"; ctx.lineWidth = 1.5; ctx.strokeRect(LEFT + hover.d * cw, TOP + hover.r * ch, Math.max(cw, 2), ch); }
+  ctx.fillStyle = "__TEXT_3__"; ctx.font = "11px __MONO__"; ctx.textBaseline = "middle"; ctx.textAlign = "right";
   for (const r of [0, 12, 24, 36]) ctx.fillText(slotLabel(r), LEFT - 6, TOP + r * ch + ch / 2);
   ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
   let lastX = -999;
@@ -190,10 +178,7 @@ canvas.addEventListener("pointermove", (e) => {
 });
 canvas.addEventListener("pointerleave", () => { hover = null; tip.classList.remove("on"); draw(); });
 addEventListener("resize", resize);
-new IntersectionObserver(([e]) => {
-  if (e.isIntersecting && !started) { started = true; setPlaying(true); }
-}).observe(canvas);
-if (reduce) { play.textContent = "Replay"; }
+document.fonts.ready.then(draw);
 resize();
 </script></body></html>
 """

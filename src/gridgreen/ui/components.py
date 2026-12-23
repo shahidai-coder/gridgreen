@@ -72,7 +72,7 @@ def resolve_db_path() -> Path | None:
     return next((p for p in candidates if p.exists()), None)
 
 
-@st.cache_data(show_spinner="Loading data from DuckDB…", max_entries=4)
+@st.cache_data(show_spinner="Loading data from DuckDB", max_entries=4)
 def _load(path: str, mtime: float) -> Dataset:  # mtime is part of the cache key
     con = database.connect(path, read_only=True)
     try:
@@ -148,7 +148,7 @@ def setup_page() -> None:
         initial_sidebar_state="collapsed",
     )
     logo = "logo-dark.svg" if pal().name == "dark" else "logo.svg"  # light wordmark on the dark header
-    st.logo(str(assets / logo), size="large", icon_image=str(assets / "icon.svg"))
+    st.logo(str(assets / logo), size="large")
     register_plotly_template()
     st.markdown(global_css(pal()), unsafe_allow_html=True)
 
@@ -164,7 +164,7 @@ def toolbar(ds: Dataset | None) -> None:
     Navigation itself sits in Streamlit's header (st.navigation(position="top")).
     """
     with st.container(key="gg_toolbar"):
-        cols = st.columns([2.4, 1.1, 1.1, 1.6], vertical_alignment="center")
+        cols = st.columns([2, 1, 1, 3], vertical_alignment="center")
         if ds is not None and not ds.empty:
             lo, hi = data_bounds(ds)
             cols[0].date_input(
@@ -181,8 +181,7 @@ def toolbar(ds: Dataset | None) -> None:
         cols[2].toggle(
             "Dark mode",
             key=THEME_KEY,
-            help="Switches GridGreen's colours for this browser session. "
-            "Data tables keep Streamlit's own style.",
+            help="Switches GridGreen's colours for this browser session.",
         )
         if ds is not None:
             cols[3].markdown(
@@ -201,34 +200,25 @@ def _fmt_ts(ts: pd.Timestamp | None) -> str:
     return f"{day_month_year(local)}, {local:%H:%M}"
 
 
-BOLT_SVG = (
-    '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" '
-    'stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>'
-)
-
-
-def topbar(title: str, ctx: Context | None, show_title: bool = True) -> None:
-    status_html = ""
-    period = "No data loaded"
+def topbar(title: str, ctx: Context | None, lead: str = "") -> None:
+    """Page title with one plain sentence on what the page answers, and the data status on the right."""
+    meta = '<div class="gg-period">No data loaded</div>'
     if ctx is not None:
-        period = f"{ctx.period_label} (UK local dates)"
         last = ctx.ds.frame.loc[ctx.ds.frame["actual"].notna(), "interval_start_utc"].max()
         runs = ctx.ds.runs
         dot, run_txt = "warn", "no pipeline runs recorded"
         if not runs.empty:
             r = runs.iloc[0]
             dot = {"success": "", "partial": "warn"}.get(r["status"], "bad")
-            run_txt = f"last pipeline run {_fmt_ts(r['started_at'])} ({r['status']})"
-        status_html = (
-            f'<span class="gg-status"><span class="gg-dot {dot}"></span>'
-            f"Data to {_fmt_ts(last)}; {html.escape(run_txt)}</span>"
+            run_txt = f"Last pipeline run {_fmt_ts(r['started_at'])} ({r['status']})"
+        meta = (
+            f'<div class="gg-period">{html.escape(ctx.period_label)} (UK local dates)</div>'
+            f'<div><span class="gg-dot {dot}"></span>{html.escape(run_txt)}. Data to {_fmt_ts(last)}</div>'
         )
+    lead_html = f'<p class="gg-lead">{html.escape(lead)}</p>' if lead else ""
     st.markdown(
-        f'<div class="gg-topbar{"" if show_title else " gg-compact"}"><div class="gg-titlewrap"><div>'
-        + (f'<span class="gg-kicker">GridGreen</span><h1>{html.escape(title)}</h1>' if show_title else "")
-        + f'<div class="gg-period">{html.escape(period)}</div></div>'
-        + ('<span class="gg-mark" aria-hidden="true">' + BOLT_SVG + "</span>" if show_title else "")
-        + f"</div>{status_html}</div>",
+        f'<div class="gg-topbar"><div><h1>{html.escape(title)}</h1>{lead_html}</div>'
+        f'<div class="gg-meta">{meta}</div></div>',
         unsafe_allow_html=True,
     )
     if ctx is not None and ctx.ds.is_demo:
@@ -243,20 +233,6 @@ def topbar(title: str, ctx: Context | None, show_title: bool = True) -> None:
 def signed(x: float, decimals: int = 0) -> str:
     """Format with an explicit sign and a true minus character (U+2212)."""
     return f"{x:+.{decimals}f}".replace("-", "\u2212")
-
-
-def count_up(value: str) -> str:
-    """Animated count-up for a non-negative integer string; anything else renders as-is.
-
-    The digits come from a CSS counter, so screen readers get the value from a hidden span.
-    """
-    plain = value.replace(",", "")
-    if not plain.isdigit():
-        return html.escape(value)
-    return (
-        f'<span class="gg-count" style="--to:{int(plain)}" aria-hidden="true"></span>'
-        f'<span class="gg-sr">{html.escape(value)}</span>'
-    )
 
 
 def plot(fig, **kwargs) -> None:
@@ -275,19 +251,64 @@ def plot(fig, **kwargs) -> None:
     st.plotly_chart(fig, **kwargs)
 
 
-def kpi(label: str, value: str, unit: str = "", sub: str = "", order: int = 0) -> None:
-    unit_html = f"<small>{html.escape(unit)}</small>" if unit else ""
-    sub_html = f'<div class="gg-kpi-sub">{html.escape(sub)}</div>' if sub else ""
-    st.markdown(
-        f'<div class="gg-kpi" style="animation-delay:{order * 70}ms">'
-        f'<div class="gg-kpi-label">{html.escape(label)}</div>'
-        f'<div class="gg-kpi-value">{count_up(value)}{unit_html}</div>{sub_html}</div>',
-        unsafe_allow_html=True,
+@dataclass(frozen=True)
+class Kpi:
+    label: str
+    value: str
+    unit: str = ""
+    sub: str = ""
+
+
+def kpi_row(*items: Kpi) -> None:
+    """A row of stat cards in one grid, so every card shares the same height."""
+    cards = []
+    for k in items:
+        unit = f"<small>{html.escape(k.unit)}</small>" if k.unit else ""
+        sub = f'<div class="gg-kpi-sub">{html.escape(k.sub)}</div>' if k.sub else ""
+        size = " gg-long" if len(k.value) > 12 else ""
+        cards.append(
+            f'<div class="gg-kpi"><div class="gg-kpi-label">{html.escape(k.label)}</div>'
+            f'<div class="gg-kpi-value{size}">{html.escape(k.value)}{unit}</div>{sub}</div>'
+        )
+    st.markdown(f'<div class="gg-kpis">{"".join(cards)}</div>', unsafe_allow_html=True)
+
+
+def _cell(value, fmt: str | None) -> str:
+    if value is None or (not isinstance(value, (list, dict)) and pd.isna(value)):
+        return "–"
+    if isinstance(value, pd.Timestamp):
+        return f"{day_month_year(value)}, {value:%H:%M}"
+    text = fmt.format(value) if fmt else str(value)
+    return text.replace("-", "\u2212") if fmt and text.startswith("-") else text
+
+
+def table(df: pd.DataFrame, columns: dict[str, tuple[str, str | None]], max_height: int = 420) -> None:
+    """A themed table: {column: (heading, number format or None)}.
+
+    Streamlit draws st.dataframe on a canvas in its own configured theme, so it cannot follow the
+    light/dark toggle. Every value is escaped, because rejected payloads hold raw API text.
+    """
+    numeric = {c for c in columns if pd.api.types.is_numeric_dtype(df[c])}
+    long = {c for c in columns if c not in numeric and df[c].astype(str).str.len().max() > 60}
+
+    def css(c: str) -> str:
+        return ' class="num"' if c in numeric else ' class="wide"' if c in long else ""
+
+    head = "".join(f"<th{css(c)}>{html.escape(label)}</th>" for c, (label, _) in columns.items())
+    body = "".join(
+        "<tr>"
+        + "".join(
+            f"<td{css(c)}>{html.escape(_cell(v, fmt))}</td>"
+            for v, (c, (_, fmt)) in zip(row, columns.items(), strict=True)
+        )
+        + "</tr>"
+        for row in df[list(columns)].itertuples(index=False, name=None)
     )
-
-
-def insight(text: str) -> None:
-    st.markdown(f'<div class="gg-insight"><p>{text}</p></div>', unsafe_allow_html=True)
+    # st.html, not st.markdown: raw payloads must never be read as Markdown.
+    st.html(
+        f'<div class="gg-table" tabindex="0" style="max-height:{max_height}px">'
+        f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"
+    )
 
 
 def note(text: str) -> None:

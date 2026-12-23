@@ -17,6 +17,11 @@ def _rgba(hex_color: str, alpha: float) -> str:
     return f"rgba({r},{g},{b},{alpha})"
 
 
+def _colorbar() -> dict:
+    font = dict(color=P.TEXT_3, size=11)
+    return dict(title=dict(text=UNIT, side="top", font=font), tickfont=font, thickness=8, outlinewidth=0)
+
+
 def band_line(
     df: pd.DataFrame,
     x: str,
@@ -34,7 +39,7 @@ def band_line(
             x=df[x],
             y=df[low],
             fill="tonexty",
-            fillcolor=_rgba(P.EMERALD, 0.14),
+            fillcolor=_rgba(P.BAR, 0.22),
             line=dict(width=0),
             name=band_label,
             hoverinfo="skip",
@@ -45,7 +50,7 @@ def band_line(
             x=df[x],
             y=df["mean"],
             name="Mean",
-            line=dict(color=P.EMERALD, width=2.6),
+            line=dict(color=P.ACCENT, width=2),
             hovertemplate="%{y:.0f} " + UNIT + "<extra>Mean</extra>",
         )
     )
@@ -55,7 +60,7 @@ def band_line(
                 x=df[x],
                 y=df["median"],
                 name="Median",
-                line=dict(color=P.FOREST, width=1.6, dash="dot"),
+                line=dict(color=P.TEXT_2, width=1.5, dash="dot"),
                 hovertemplate="%{y:.0f} " + UNIT + "<extra>Median</extra>",
             )
         )
@@ -80,7 +85,7 @@ def time_series(df: pd.DataFrame, title: str, stat: str = "mean", show_range: bo
                 x=df["interval_start_local"],
                 y=df["min"],
                 fill="tonexty",
-                fillcolor=_rgba(P.EMERALD, 0.12),
+                fillcolor=_rgba(P.BAR, 0.28),
                 line=dict(width=0),
                 name="Range (min–max)",
                 hoverinfo="skip",
@@ -92,7 +97,7 @@ def time_series(df: pd.DataFrame, title: str, stat: str = "mean", show_range: bo
             x=df["interval_start_local"],
             y=df[stat],
             name=stat.capitalize(),
-            line=dict(color=P.EMERALD, width=1.8 if len(df) > 500 else 2.4),
+            line=dict(color=P.ACCENT, width=1.5 if len(df) > 500 else 2),
             hovertemplate="%{y:.0f} " + UNIT + f"<extra>{stat}</extra>",
         )
     )
@@ -113,7 +118,7 @@ def grid_strip(df: pd.DataFrame, value: str = "actual", title: str | None = None
             colorscale=P.INTENSITY_SCALE,
             zmin=float(np.nanpercentile(mat, 2)) if mat.size else 0,
             zmax=float(np.nanpercentile(mat, 98)) if mat.size else 1,
-            colorbar=dict(title=dict(text=UNIT, side="right"), thickness=12, outlinewidth=0),
+            colorbar=_colorbar(),
             hovertemplate="%{x|%a %d %b %Y}, %{y}<br><b>%{z:.0f}</b> " + UNIT + "<extra></extra>",
         )
     )
@@ -138,7 +143,7 @@ def heatmap(
             x=list(mat.columns),
             y=[str(i) for i in mat.index],
             colorscale=P.INTENSITY_SCALE,
-            colorbar=dict(title=dict(text=UNIT, side="right"), thickness=12, outlinewidth=0),
+            colorbar=_colorbar(),
             hovertemplate="%{y}, %{x}:00<br><b>%{z:.0f}</b> " + UNIT + "<extra></extra>",
         )
     )
@@ -163,10 +168,10 @@ def season_box(df: pd.DataFrame, value: str = "actual") -> go.Figure:
                 go.Box(
                     y=vals,
                     name=f"{season} (n={len(vals):,})",
-                    marker_color=P.EMERALD,
+                    marker_color=P.TEXT_2,
                     line=dict(width=1.4),
                     boxmean=True,
-                    fillcolor=_rgba(P.EMERALD, 0.18),
+                    fillcolor=_rgba(P.BAR, 0.3),
                 )
             )
     fig.update_layout(
@@ -179,19 +184,19 @@ def season_box(df: pd.DataFrame, value: str = "actual") -> go.Figure:
 
 
 def histogram(
-    values: pd.Series, title: str, x_title: str, color: str = P.EMERALD, vline: float | None = None
+    values: pd.Series, title: str, x_title: str, color: str | None = None, vline: float | None = None
 ) -> go.Figure:
     fig = go.Figure(
         go.Histogram(
             x=values.dropna(),
             nbinsx=50,
-            marker_color=_rgba(color, 0.8),
-            marker_line=dict(color="white", width=0.5),
+            marker_color=color or P.BAR,
+            marker_line=dict(color=P.SURFACE, width=0.5),
             hovertemplate="%{x}<br>%{y:,} half-hours<extra></extra>",
         )
     )
     if vline is not None:
-        fig.add_vline(x=vline, line=dict(color=P.FOREST, dash="dot", width=1.5))
+        fig.add_vline(x=vline, line=dict(color=P.TEXT_2, dash="dot", width=1.5))
     fig.update_layout(
         title=title, xaxis_title=x_title, yaxis_title="Number of half-hours", hovermode="closest", bargap=0.02
     )
@@ -267,7 +272,7 @@ def share_scatter(df: pd.DataFrame, share_col: str, value: str = "actual") -> go
                 y=slope * xs + intercept,
                 mode="lines",
                 name="Least-squares line",
-                line=dict(color=P.FOREST, width=2),
+                line=dict(color=P.TEXT_2, width=2),
                 hovertemplate=f"slope {slope:.2f} {UNIT} per pp<extra></extra>",
             )
         )
@@ -282,7 +287,7 @@ def share_scatter(df: pd.DataFrame, share_col: str, value: str = "actual") -> go
 
 
 def correlation_bars(corr: pd.DataFrame) -> go.Figure:
-    colors = [P.EMERALD if r < 0 else P.ERROR for r in corr["pearson_r"]]
+    colors = [P.ACCENT if r < 0 else P.DIRTY for r in corr["pearson_r"]]
     fig = go.Figure(
         go.Bar(
             x=corr["pearson_r"],
@@ -298,7 +303,7 @@ def correlation_bars(corr: pd.DataFrame) -> go.Figure:
     fig.update_layout(
         title="Correlation of each fuel share with carbon intensity",
         xaxis_title="Pearson correlation coefficient (r)",
-        xaxis_range=[-1, 1],
+        xaxis_range=[-1.02, 1.02],
         hovermode="closest",
         height=max(300, 30 * len(corr) + 110),
     )
@@ -316,8 +321,8 @@ def typical_start_chart(
             y=typical["mean"],
             mode="lines+markers",
             name="Mean by start time",
-            line=dict(color=P.EMERALD, width=2.4),
-            marker=dict(size=5, color=P.EMERALD),
+            line=dict(color=P.TEXT_2, width=2),
+            marker=dict(size=4, color=P.TEXT_2),
             customdata=np.stack([typical["n"], typical["pct_vs_baseline"]], axis=1),
             hovertemplate="Start %{x}<br>Mean %{y:.0f} "
             + UNIT
@@ -332,7 +337,7 @@ def typical_start_chart(
                 y=[row["mean"]],
                 mode="markers",
                 name="Lowest typical start",
-                marker=dict(size=14, color=P.LIME, line=dict(color=P.FOREST, width=2)),
+                marker=dict(size=14, color=P.ACCENT, line=dict(color=P.TEXT, width=2)),
                 hovertemplate="Best start %{x}<br>%{y:.0f} " + UNIT + "<extra></extra>",
             )
         )
@@ -342,7 +347,7 @@ def typical_start_chart(
         annotation_text=f"Baseline (random start) {baseline:.0f}",
         annotation_position="bottom left",
         annotation_font=dict(color=P.TEXT_2, size=12),
-        annotation_bgcolor="rgba(255,255,255,0.85)",
+        annotation_bgcolor=P.SURFACE,
     )
     fig.update_layout(
         title=f"Average intensity of a {hours:g}-hour load by start time",
@@ -361,7 +366,7 @@ def candidate_windows_chart(cands: pd.DataFrame, top: pd.DataFrame) -> go.Figure
             x=d["start_local"],
             y=d["mean_intensity"],
             mode="lines",
-            line=dict(color=_rgba(P.EMERALD, 0.55), width=1),
+            line=dict(color=P.BAR, width=1),
             name="All valid windows",
             hovertemplate="%{x|%d %b %Y %H:%M}<br>%{y:.0f} " + UNIT + "<extra></extra>",
         )
@@ -371,7 +376,7 @@ def candidate_windows_chart(cands: pd.DataFrame, top: pd.DataFrame) -> go.Figure
             x=top["start_local"],
             y=top["mean_intensity"],
             mode="markers",
-            marker=dict(size=11, color=P.LIME, line=dict(color=P.FOREST, width=1.5)),
+            marker=dict(size=11, color=P.ACCENT, line=dict(color=P.TEXT, width=1.5)),
             name="Lowest non-overlapping windows",
             hovertemplate="%{x|%a %d %b %Y %H:%M}<br><b>%{y:.0f}</b> " + UNIT + "<extra></extra>",
         )
@@ -394,7 +399,7 @@ def forecast_scatter(pairs: pd.DataFrame) -> go.Figure:
             x=d["actual"],
             y=d["forecast"],
             mode="markers",
-            marker=dict(size=4, color=_rgba(P.EMERALD, 0.3)),
+            marker=dict(size=4, color=_rgba(P.TEXT_3, 0.35)),
             name="Half-hours",
             hovertemplate="Actual %{x:.0f}<br>Forecast %{y:.0f}<extra></extra>",
         )
@@ -405,7 +410,7 @@ def forecast_scatter(pairs: pd.DataFrame) -> go.Figure:
             y=[lo, hi],
             mode="lines",
             name="Perfect forecast (y = x)",
-            line=dict(color=P.FOREST, dash="dot", width=1.5),
+            line=dict(color=P.TEXT_2, dash="dot", width=1.5),
             hoverinfo="skip",
         )
     )
@@ -425,14 +430,14 @@ def bar(
     title: str,
     x_title: str,
     y_title: str,
-    color: str = P.EMERALD,
+    color: str | None = None,
     hover_suffix: str = "",
 ) -> go.Figure:
     fig = go.Figure(
         go.Bar(
             x=df[x],
             y=df[y],
-            marker_color=color,
+            marker_color=color or P.BAR,
             hovertemplate="%{x}<br>%{y:.1f}" + hover_suffix + "<extra></extra>",
         )
     )

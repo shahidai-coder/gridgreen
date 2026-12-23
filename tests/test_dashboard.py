@@ -120,3 +120,19 @@ def test_opens_in_dark_mode_by_default(monkeypatch, demo_db):
     assert not at.exception
     assert at.session_state["theme_dark"] is True
     assert at.toggle(key="theme_dark").value is True
+
+
+def test_table_escapes_raw_payloads_and_formats_numbers(monkeypatch):
+    # Rejected payloads are raw API text, so the HTML table must never pass markup through.
+    import pandas as pd
+
+    from gridgreen.ui import components
+
+    seen: list[str] = []
+    monkeypatch.setattr(components.st, "html", seen.append)
+    df = pd.DataFrame({"payload": ["<script>alert(1)</script>"], "change": [-81.94], "gap": [float("nan")]})
+    components.table(
+        df, {"payload": ("Payload", None), "change": ("Change", "{:+.1f}%"), "gap": ("Gap", "{:.0f}")}
+    )
+    assert "<script>" not in seen[0] and "&lt;script&gt;" in seen[0]
+    assert "\u221281.9%" in seen[0] and "–" in seen[0]

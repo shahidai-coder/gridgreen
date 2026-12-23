@@ -207,7 +207,7 @@ def build_payload(
             }
         )
 
-    # Friendly tip for the yellow card, from the same best-window analysis.
+    # Tip for the start-time card, from the same best-window analysis.
     tip = None
     if bw.available:
         typ = bw.typical.loc[bw.typical["mean"].idxmin()]
@@ -316,31 +316,19 @@ def build_payload(
             "grid": p.GRID,
             "text": p.TEXT,
             "text2": p.TEXT_2,
-            "accent": p.EMERALD,
-            "accent2": p.ACCENT_2,
-            "onAccent": p.ON_ACCENT,
-            "warn": p.WARNING,
-            "error": p.ERROR,
-            "lime": p.LIME,
+            "text3": p.TEXT_3,
+            "accent": p.ACCENT,
+            "accentBg": p.ACCENT_BG,
+            "dirty": p.DIRTY,
+            "bar": p.BAR,
+            "button": p.BUTTON,
+            "onButton": p.ON_BUTTON,
             "scale": [c for _, c in p.INTENSITY_SCALE],
             "fuels": p.FUEL_COLORS,
             "font": theme.FONT_STACK,
-            "forest": p.FOREST,
-            "lowBg": p.LOW_BG,
-            "lowText": p.LOW_TEXT,
-            "yellow": p.YELLOW,
-            "yellowText": p.YELLOW_TEXT,
-            "selected": p.SELECTED_BG,
-            "scene": p.SCENE,
+            "mono": theme.MONO_STACK,
             "sceneDay": theme.LIGHT.SCENE,
             "sceneNight": theme.DARK.SCENE,
-            "highBg": p.DEMO_BG,
-            "highText": p.DEMO_TEXT,
-            "shadow": p.SHADOW,
-            "ink": p.INK,
-            "onInk": p.ON_INK,
-            "bright": p.BRIGHT,
-            "onBright": p.ON_BRIGHT,
         },
     }
 

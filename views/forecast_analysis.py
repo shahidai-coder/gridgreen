@@ -10,31 +10,29 @@ from gridgreen.forecasting import (
     published_forecast_pairs,
 )
 from gridgreen.ui import charts
-from gridgreen.ui.banners import page_banner
 from gridgreen.ui.components import (
+    Kpi,
     empty_state,
     footer,
     get_context,
-    kpi,
+    kpi_row,
     no_data_state,
     note,
     plot,
     signed,
+    table,
     topbar,
 )
-from gridgreen.ui.theme import P
 
 ctx = get_context()
-topbar("Forecast Analysis", ctx)
+topbar("Forecast analysis", ctx, "How close NESO’s published forecast came to its later estimated actual.")
 if ctx is None:
     no_data_state()
     footer()
     st.stop()
-page_banner("forecast")
 
 st.markdown(
-    "How close was NESO's published forecast to the later estimated actual? Error is defined as "
-    "**forecast minus actual**, so a positive bias means intensity was over-forecast."
+    "Error is defined as **forecast minus actual**, so a positive bias means intensity was over-forecast."
 )
 pairs = published_forecast_pairs(ctx.frame)
 m = compute_metrics(pairs["forecast"], pairs["actual"]) if not pairs.empty else None
@@ -44,20 +42,17 @@ if m is None:
         "Each half-hour needs both a published forecast and an estimated actual.",
     )
 else:
-    a, b, c, d = st.columns(4)
-    with a:
-        kpi("Mean absolute error", f"{m.mae:.1f}", "gCO₂/kWh")
-    with b:
-        kpi("Root mean squared error", f"{m.rmse:.1f}", "gCO₂/kWh", "Penalises large misses more")
-    with c:
-        kpi("Bias (mean error)", signed(m.bias, 1), "gCO₂/kWh", "Positive = over-forecast")
-    with d:
-        kpi(
+    kpi_row(
+        Kpi("Mean absolute error", f"{m.mae:.1f}", "gCO₂/kWh", "Typical size of a miss"),
+        Kpi("Root mean squared error", f"{m.rmse:.1f}", "gCO₂/kWh", "Penalises large misses more"),
+        Kpi("Bias (mean error)", signed(m.bias, 1), "gCO₂/kWh", "Positive means over-forecast"),
+        Kpi(
             "Paired half-hours",
             f"{m.n:,}",
             "",
             f"{m.n / max(ctx.frame['actual'].notna().sum(), 1) * 100:.0f}% of actuals",
-        )
+        ),
+    )
     left, right = st.columns(2)
     with left:
         plot(charts.forecast_scatter(pairs), width="stretch", theme=None)
@@ -67,7 +62,6 @@ else:
                 pairs["error"],
                 "Distribution of forecast errors",
                 "Forecast − actual (gCO₂/kWh)",
-                color=P.ERROR,
                 vline=0,
             ),
             width="stretch",
@@ -120,7 +114,17 @@ else:
     )
     hm = horizon_metrics(aligned)
     hm = hm.loc[hm["horizon_bucket"].astype(str).isin(horizons or [])]
-    st.dataframe(hm, hide_index=True)
+    hm_view = hm.assign(horizon_bucket=hm["horizon_bucket"].astype(str))
+    table(
+        hm_view,
+        {
+            c: (
+                c.replace("_", " ").capitalize(),
+                "{:,.1f}" if pd.api.types.is_float_dtype(hm_view[c]) else None,
+            )
+            for c in hm_view.columns
+        },
+    )
     plot(
         charts.bar(
             hm.assign(h=hm["horizon_bucket"].astype(str)),

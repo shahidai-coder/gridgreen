@@ -15,11 +15,11 @@ from gridgreen.ui.components import load_dataset, setup_page, toolbar
 setup_page()
 pages = [
     st.Page("views/overview.py", title="Overview", icon=":material/space_dashboard:", default=True),
-    st.Page("views/carbon_trends.py", title="Carbon Trends", icon=":material/show_chart:"),
-    st.Page("views/generation_mix.py", title="Generation Mix", icon=":material/stacked_bar_chart:"),
-    st.Page("views/best_time.py", title="Best Time to Use", icon=":material/schedule:"),
-    st.Page("views/forecast_analysis.py", title="Forecast Analysis", icon=":material/insights:"),
-    st.Page("views/data_quality.py", title="Data Quality", icon=":material/fact_check:"),
+    st.Page("views/carbon_trends.py", title="Carbon trends", icon=":material/show_chart:"),
+    st.Page("views/generation_mix.py", title="Generation mix", icon=":material/stacked_bar_chart:"),
+    st.Page("views/best_time.py", title="Best time to use", icon=":material/schedule:"),
+    st.Page("views/forecast_analysis.py", title="Forecast analysis", icon=":material/insights:"),
+    st.Page("views/data_quality.py", title="Data quality", icon=":material/fact_check:"),
     st.Page("views/methodology.py", title="Methodology", icon=":material/menu_book:"),
 ]
 nav = st.navigation(pages, position="top")  # page links in the header, no sidebar

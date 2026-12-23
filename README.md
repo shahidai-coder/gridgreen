@@ -35,6 +35,7 @@ The first run takes a few minutes; later runs take seconds. Close the window, or
 ---
 
 ## Contents
+1. [Project brief and decisions](#project-brief-and-decisions)
 1. [Research questions](#research-questions)
 2. [Data source and licence](#data-source-and-licence)
 3. [Python version and dependencies](#python-version-and-dependencies)
@@ -49,6 +50,24 @@ The first run takes a few minutes; later runs take seconds. Close the window, or
 12. [Limitations and future work](#limitations-and-future-work)
 
 ---
+
+## Project brief and decisions
+
+| Brief | Where it is met |
+|---|---|
+| Extract data from an API | `api_client.py`, `extract.py`: NESO Carbon Intensity API, 14-day chunks, bounded retries |
+| Transform and validate with pandas and Pydantic | `schemas.py` and `validate.py` (Pydantic), `transform.py` (pandas) |
+| Load to a database or a file | `load.py`: DuckDB, with optional Parquet export |
+| Structured exploratory data analysis | `notebooks/gridgreen_eda.ipynb`, 14 sections from data dictionary to conclusions |
+
+* **Why this dataset.** It is official, free, needs no key and is openly licensed. Half-hourly intensity and
+  generation mix come from the same source on the same time key, so the project can ask not only *when* the grid
+  is clean but *why*. It also has real problems to handle: clock changes, missing half-hours and an impossible zero.
+* **Why DuckDB.** The work is analytical reads over one table per topic. DuckDB is a single file with no server,
+  so the dashboard can ship with its data. It still gives SQL, primary keys, `CHECK` constraints and
+  transactions, which a CSV or Parquet file alone would not.
+* **What the EDA aims to show.** The six questions below: daily pattern, seasons, fuel mix, weekends, the best time
+  to run a flexible load, and forecast accuracy.
 
 ## Research questions
 
@@ -138,6 +157,7 @@ flowchart LR
 ```
 gridgreen/
 ├── app.py                     Streamlit entry point (top navigation, shared setup)
+├── static/                    IBM Plex fonts, served by Streamlit
 ├── views/                     The seven dashboard pages (not "pages/": that name switches Streamlit to its old multipage mode)
 ├── src/gridgreen/
 │   ├── config.py              Constants and every analytical definition
@@ -155,7 +175,7 @@ gridgreen/
 │   └── ui/                    Theme, charts, shared components
 ├── notebooks/gridgreen_eda.ipynb
 ├── scripts/                   run_pipeline.py, build_demo_db.py, build_notebook.py
-├── tests/                     151 tests
+├── tests/                     149 tests
 └── .github/workflows/         ci.yml, refresh-data.yml
 ```
 
@@ -342,7 +362,7 @@ deliberately invalid records, so the rejection path is exercised. It is for demo
 ## Tests and CI
 
 ```bash
-uv run pytest -q             # 151 tests
+uv run pytest -q             # 149 tests
 uv run ruff check . && uv run ruff format --check .
 ```
 
@@ -355,9 +375,9 @@ uv run ruff check . && uv run ruff format --check .
 | `test_analytics.py` | Best-window maths, coverage, gaps, non-overlap, DST windows, invalid durations, day-type comparison, Spearman without SciPy |
 | `test_forecasting.py` | MAE / RMSE / bias values and sign, unpaired rows, snapshot alignment to target time, horizon buckets |
 | `test_sample_fixtures.py` | Hand-written API fixtures through extract → validate → transform |
-| `test_dashboard.py` | Headless render of all seven pages, filter changes, reset, missing-database state, no `pages/` folder next to `app.py` |
+| `test_dashboard.py` | Headless render of all seven pages, filter changes, reset, missing-database state, HTML escaping in tables, no `pages/` folder next to `app.py` |
 | `test_pulse.py` | Overview numbers, page navigation from the Overview component |
-| `test_theme.py` | WCAG contrast of every text colour pair in light and dark mode, no hard-coded colours outside the theme |
+| `test_theme.py` | WCAG contrast of every text colour pair in light and dark mode, colour-blind safety of the intensity scale, self-hosted fonts, no hard-coded colours outside the theme |
 | `test_portability.py` | Windows-safe code: no platform-specific date formats, explicit UTF-8 file reads |
 
 The dashboard was additionally checked in headless Chromium: all pages render without exceptions, controls
@@ -397,19 +417,26 @@ never runs and the first chart fails. A test (`test_no_pages_directory_next_to_a
 
 * **Layout.** Page links are in the header and a filter bar (period, reset, dark mode) sits under it on
   every page. There is no sidebar on desktop; on phones Streamlit moves the links into its menu button.
+* **Palette: clean to carbon.** Every surface is neutral graphite, so the data carries the colour. Sea teal is
+  the clean end of the intensity scale and ember the carbon-intensive end. Teal is also the only accent, so it
+  always means "cleanest" or "selected". Fuels are grouped by hue: cool colours (and solar's yellow) are
+  zero-carbon, warm ones emit, greys are imports and other. A test checks that the two ends of the scale stay
+  apart for viewers with red-green colour blindness.
 * **Light and dark mode.** A toggle in the filter bar switches every colour for the current browser session:
-  page CSS, Plotly templates, the Overview component, the replay heatmap and the illustrations. Both palettes
-  live in `src/gridgreen/ui/theme.py`, and tests check every text colour pair in both against WCAG contrast.
-  Streamlit's own data tables keep Streamlit's style (it offers no API to restyle them from code).
-* **Colour-blind friendly scale.** Intensity runs from blue (clean) to coral (carbon-intensive). Lime and
-  olive (the "Lime Grid" palette) are used for highlights and controls only, never to encode data.
-* **Animated page overviews** (`ui/banners.py`): one small, theme-aware SVG scene per page. All motion stops
-  when the viewer's system asks to reduce motion.
-* **"A day on the grid"** (Overview): a continuously looping illustration in which 24 hours pass in about
-  24 seconds. The colour of the energy flowing through the power lines is the period's real average intensity
-  for that time of day. It has a pause button and stops for viewers who prefer reduced motion.
+  page CSS, Plotly templates, tables, the Overview component and the replay heatmap. Both palettes live in
+  `src/gridgreen/ui/theme.py`, and tests check every text colour pair in both against WCAG contrast.
+* **The 48-cell strip.** One typical day drawn as its 48 half-hours on the intensity scale, the unit the grid is
+  measured in. It marks the best start time on the Overview.
+* **Motion only on request.** "A day on the grid" and the replay heatmap rest on a finished picture and move
+  when Play or Replay is pressed.
+* **Type.** IBM Plex Sans, with IBM Plex Mono for axis labels, served from `static/` instead of a font CDN.
 
 ## Third-party assets
+
+**IBM Plex** (`static/*.woff2`) is unmodified, from npm `@ibm/plex-sans` 2.0.0 and `@ibm/plex-mono` 2.5.0, under
+the SIL Open Font License 1.1 (`static/IBM_PLEX_LICENSE.txt`).
+
+The interface was redesigned with [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky, CC BY 4.0.
 
 The interactive Overview ("Grid Pulse", `src/gridgreen/ui/pulse/`) is a Streamlit custom component built with
 **Apache ECharts 6.1.0**, vendored as `echarts.min.js` so the app does not depend on a CDN at runtime.
