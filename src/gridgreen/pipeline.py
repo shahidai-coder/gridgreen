@@ -100,6 +100,7 @@ def run_pipeline(
     source: str = DATA_SOURCE_LIVE,
     snapshot_forecast: bool = True,
     parquet_dir: Path | None = None,
+    csv_dir: Path | None = None,
     now: datetime | None = None,
 ) -> RunSummary:
     now = (now or datetime.now(UTC)).astimezone(UTC)
@@ -219,6 +220,8 @@ def run_pipeline(
             log.warning("Run %s removed %d stored slot(s) rejected by validation", run_id, removed)
         if parquet_dir is not None:
             load.export_parquet(con, parquet_dir)
+        if csv_dir is not None:
+            load.export_csv(con, csv_dir)
     except Exception as exc:
         summary.status = "failed"
         summary.message = f"{type(exc).__name__}: {exc}"

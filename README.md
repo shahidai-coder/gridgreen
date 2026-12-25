@@ -62,7 +62,8 @@ The first run takes a few minutes; later runs take seconds. Close the window, or
 |---|---|
 | Extract data from an API | `api_client.py`, `extract.py`: NESO Carbon Intensity API, 14-day chunks, bounded retries |
 | Transform and validate with pandas and Pydantic | `schemas.py` and `validate.py` (Pydantic), `transform.py` (pandas) |
-| Load to a database or a file | `load.py`: DuckDB, with optional Parquet export |
+| Load to a database or a file | `load.py`: DuckDB and CSV (`data/csv/`), with optional Parquet export |
+| API key kept in `.env` | `weather.py`: Visual Crossing daily weather; the key is read from `.env`, which is git-ignored |
 | Structured exploratory data analysis | `notebooks/gridgreen_eda.ipynb`, 14 sections from data dictionary to conclusions |
 
 * **Why this dataset.** It is official, free, needs no key and is openly licensed. Half-hourly intensity and
@@ -92,6 +93,9 @@ power-sector emissions.
 
 * **API:** NESO Carbon Intensity API for Great Britain, <https://carbon-intensity.github.io/api-definitions/>.
   No API key is required.
+* **Second source, with a key:** Visual Crossing Timeline Weather API (daily wind, temperature and solar
+  radiation for one location, Leeds by default). The key is read from `WEATHER_API_KEY` in `.env`. One point is only a rough
+  stand-in for weather across Britain.
 * **Endpoints used:**
   * `GET /intensity/{from}/{to}`: forecast, estimated actual and index per half-hour. The documented
     maximum range is **14 days**, so requests are split into 14-day chunks.
@@ -172,15 +176,16 @@ gridgreen/
 │   ├── validate.py            Two validation passes with rejection auditing
 │   ├── transform.py           pandas normalisation, dedupe, joins, features
 │   ├── database.py            DuckDB schema and read helpers
-│   ├── load.py                Transactional idempotent upserts, Parquet export
+│   ├── load.py                Transactional idempotent upserts, CSV and Parquet export
+│   ├── weather.py             Daily weather from a keyed API: extract, validate, clean, join
 │   ├── pipeline.py            Orchestration and run logging
 │   ├── analytics.py           Profiles, correlations, best-window search
 │   ├── forecasting.py         MAE / RMSE / bias, snapshot alignment
 │   ├── demo.py                SYNTHETIC data source for offline demos and tests
 │   └── ui/                    Theme, charts, shared components
-├── notebooks/gridgreen_eda.ipynb
-├── scripts/                   run_pipeline.py, build_demo_db.py, build_notebook.py
-├── tests/                     152 tests
+├── notebooks/                 gridgreen_eda.ipynb, weather_eda.ipynb
+├── scripts/                   run_pipeline.py, fetch_weather.py, build_demo_db.py, build_notebook.py
+├── tests/                     162 tests
 └── .github/workflows/         ci.yml, refresh-data.yml
 ```
 
@@ -338,6 +343,17 @@ uv run python scripts/run_pipeline.py --start 2025-10-01 --end 2026-10-01   # in
 uv run python scripts/run_pipeline.py                                       # incremental update
 uv run python scripts/run_pipeline.py --export-parquet                      # also write data/parquet/
 ```
+Every run also writes the cleaned tables to `data/csv/`. Use `--no-csv` to skip that.
+
+### Fetch the weather (needs a key)
+On Windows, `setup_weather.bat` does every step and asks for the key. By hand: copy `.env.example` to
+`.env`, put your own Visual Crossing key in `WEATHER_API_KEY`, then:
+```bash
+uv run python scripts/fetch_weather.py
+uv run jupyter nbconvert --to notebook --execute --inplace notebooks/weather_eda.ipynb
+```
+The 390 days fit in one request. An existing file is not downloaded again unless you add `--force`.
+
 The script prints a JSON run summary. Exit codes: `0` success, `2` partial (some chunks failed; re-run),
 `1` failure. A one-year backfill is about 54 API requests.
 
@@ -367,7 +383,7 @@ deliberately invalid records, so the rejection path is exercised. It is for demo
 ## Tests and CI
 
 ```bash
-uv run pytest -q             # 152 tests
+uv run pytest -q             # 162 tests
 uv run ruff check . && uv run ruff format --check .
 ```
 

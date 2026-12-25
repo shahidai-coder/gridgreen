@@ -88,6 +88,8 @@ pydeck==0.9.3
     # via streamlit
 python-dateutil==3.0.0
     # via pandas
+python-dotenv==1.2.4
+    # via gridgreen
 python-multipart==0.0.32
     # via streamlit
 referencing==0.37.0

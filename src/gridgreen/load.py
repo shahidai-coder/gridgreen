@@ -143,6 +143,28 @@ def insert_forecast_snapshot(con: duckdb.DuckDBPyConnection, df: pd.DataFrame) -
     return len(df)
 
 
+CSV_QUERIES = {
+    "carbon_intensity": """
+        SELECT interval_start_utc, interval_end_utc, forecast, actual, intensity_index
+        FROM carbon_intensity ORDER BY interval_start_utc""",
+    "generation_mix": """
+        SELECT interval_start_utc, fuel, perc
+        FROM generation_mix ORDER BY interval_start_utc, fuel""",
+}
+
+
+def export_csv(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
+    """Write the cleaned, validated data to CSV. Timestamps are always written in UTC."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    con.execute("SET TimeZone = 'UTC'")
+    written = []
+    for name, query in CSV_QUERIES.items():
+        target = out_dir / f"{name}.csv"
+        con.execute(f"COPY ({query}) TO '{target.as_posix()}' (HEADER)")
+        written.append(target)
+    return written
+
+
 def export_parquet(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
     """Write every table to Parquet via DuckDB's native COPY."""
     out_dir.mkdir(parents=True, exist_ok=True)

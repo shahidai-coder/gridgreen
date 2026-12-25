@@ -34,6 +34,6 @@ jobs:
         run: |
           git config user.name "gridgreen-bot"
           git config user.email "gridgreen-bot@users.noreply.github.com"
-          git add -f data/gridgreen.duckdb
+          git add -f data/gridgreen.duckdb data/csv/carbon_intensity.csv data/csv/generation_mix.csv
           git diff --cached --quiet || git commit -m "data: refresh NESO snapshot"
           git push

@@ -11,11 +11,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from dotenv import load_dotenv
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
 DEFAULT_DB_PATH = DATA_DIR / "gridgreen.duckdb"
 DEMO_DB_PATH = DATA_DIR / "demo" / "gridgreen_demo.duckdb"
 PARQUET_DIR = DATA_DIR / "parquet"
+CSV_DIR = DATA_DIR / "csv"
+WEATHER_CSV = CSV_DIR / "weather_daily.csv"
+
+# Read the project's .env (API key and optional overrides). Real environment variables win.
+load_dotenv(PROJECT_ROOT / ".env")
 
 API_BASE_URL = "https://api.carbonintensity.org.uk"
 LOCAL_TZ = ZoneInfo("Europe/London")
@@ -112,6 +119,16 @@ def get_settings() -> Settings:
         max_retries=int(os.getenv("GRIDGREEN_MAX_RETRIES", "4")),
         backoff_base_s=float(os.getenv("GRIDGREEN_BACKOFF_BASE_S", "1.0")),
     )
+
+
+def get_weather_api_key() -> str:
+    """Return the Visual Crossing key from .env, or stop with instructions."""
+    key = os.getenv("WEATHER_API_KEY", "").strip()
+    if not key or key == "your_key_here":
+        raise RuntimeError(
+            "WEATHER_API_KEY is missing. Copy .env.example to .env and put your own key in it."
+        )
+    return key
 
 
 def standardize_fuel(name: str) -> str:
