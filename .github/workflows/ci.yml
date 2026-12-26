@@ -54,3 +54,20 @@ jobs:
           uv run python scripts/build_demo_db.py
           GRIDGREEN_DB_PATH=data/demo/gridgreen_demo.duckdb uv run jupyter nbconvert \
             --to notebook --execute notebooks/gridgreen_eda.ipynb --output /tmp/executed.ipynb
+
+  docker:
+    name: Build the image and check it starts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: docker build -t gridgreen .
+      - name: Start and wait for the health endpoint
+        run: |
+          docker run -d --name gridgreen -p 8501:8501 gridgreen
+          curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors \
+            http://localhost:8501/_stcore/health
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs gridgreen
