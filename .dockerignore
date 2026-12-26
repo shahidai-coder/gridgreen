@@ -1,0 +1,20 @@
+# Secrets must never end up in an image layer
+.env
+
+# Not needed to serve the dashboard
+.git
+.github
+.devcontainer
+.vscode
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+notebooks
+tests
+scripts
+data/csv
+data/parquet
+data/demo
+*.bat
+*.sh
