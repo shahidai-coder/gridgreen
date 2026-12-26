@@ -372,6 +372,15 @@ uv run streamlit run app.py
 The app reads `GRIDGREEN_DB_PATH` if set. Otherwise it uses `data/gridgreen.duckdb`, then falls back to the
 synthetic demo database with a permanent warning banner, then to an empty state with instructions.
 
+### Run with Docker
+```bash
+docker build -t gridgreen .
+docker run --rm -p 8501:8501 gridgreen
+```
+Then open <http://localhost:8501>. The image contains the committed DuckDB snapshot, runs as a non-root user
+and never runs the ETL. `.env` is excluded by `.dockerignore`, so the weather key cannot end up in the image.
+To show newer data, run the pipeline and build the image again.
+
 ### Offline demo (synthetic data)
 ```bash
 uv run python scripts/build_demo_db.py
