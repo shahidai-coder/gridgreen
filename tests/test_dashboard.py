@@ -1,9 +1,4 @@
-"""Headless render of every dashboard page with Streamlit's AppTest.
-
-Uses a small SYNTHETIC database so the test runs offline. It checks that each
-page renders without exceptions, that the demo banner appears, and that the
-empty-database state is handled.
-"""
+"""Opens every page with AppTest on a small synthetic database."""
 
 from __future__ import annotations
 
@@ -81,7 +76,7 @@ def test_date_filter_narrows_period(monkeypatch, demo_db):
 
 
 def test_reset_button_clears_filters(monkeypatch, demo_db):
-    # The filter bar sits at the top of every page; the period is pre-set in session state.
+    # the period comes from session state
     import datetime as dt
 
     at = _app(monkeypatch, demo_db)
@@ -110,8 +105,7 @@ def test_navigation_is_at_the_top_and_sidebar_is_empty(monkeypatch, demo_db):
 
 
 def test_no_pages_directory_next_to_app():
-    # A folder called "pages" next to app.py makes Streamlit run a page directly on a deep link
-    # (old multipage mode) without app.py, so setup never runs and the first chart crashes.
+    # with a pages/ folder Streamlit opens pages without app.py, and the setup never runs
     assert not (ROOT / "pages").exists()
 
 
@@ -123,7 +117,7 @@ def test_opens_in_dark_mode_by_default(monkeypatch, demo_db):
 
 
 def test_table_escapes_raw_payloads_and_formats_numbers(monkeypatch):
-    # Rejected payloads are raw API text, so the HTML table must never pass markup through.
+    # raw API text must be escaped
     import pandas as pd
 
     from gridgreen.ui import components

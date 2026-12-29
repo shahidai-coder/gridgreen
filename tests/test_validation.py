@@ -108,8 +108,8 @@ def test_validate_records_audits_every_rejection_and_counts_duplicates():
     assert sum(summarize_rejections(out.rejected).values()) == 2
 
 
-# ------------------------------------------------ cross-dataset plausibility (zero-intensity rule)
-# The real case that motivated the rule: 2026-08-06 11:00 UTC, actual = 0 with gas 7.4% + biomass 8.1%.
+# cross-dataset plausibility (zero-intensity rule)
+# real case: 6 Aug 2026 11:00 UTC, actual = 0 with gas 7.4% and biomass 8.1%
 REAL_BAD_MIX = {
     "wind": 30.2,
     "solar": 24.5,

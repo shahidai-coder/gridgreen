@@ -1,4 +1,4 @@
-"""The Grid Pulse payload must be complete, consistent and JSON-safe (JSON has no NaN)."""
+"""Tests for the Overview data."""
 
 import json
 import math

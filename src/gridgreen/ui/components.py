@@ -1,8 +1,4 @@
-"""Shared Streamlit building blocks: data access, filters and page chrome.
-
-The dashboard only ever opens DuckDB read-only. It never runs ETL, so a page
-refresh can never duplicate data.
-"""
+"""Shared parts of the pages: data loading, filters, cards and tables."""
 
 from __future__ import annotations
 
@@ -41,11 +37,11 @@ FILTER_PREFIX = "gg_"
 
 
 def day_month_year(d) -> str:
-    """'1 Oct 2025'. Portable: the glibc 'no leading zero' strftime flag fails on Windows."""
+    """Date like 1 Oct 2025. The strftime flag for this does not work on Windows."""
     return f"{d.day} {d:%b %Y}"
 
 
-# ----------------------------------------------------------------- data
+# data
 @dataclass
 class Dataset:
     db_path: str
@@ -103,7 +99,7 @@ def load_dataset() -> Dataset | None:
     return _load(str(path), path.stat().st_mtime)
 
 
-# ----------------------------------------------------------------- context
+# context
 @dataclass
 class Context:
     ds: Dataset
@@ -136,9 +132,9 @@ def get_context() -> Context | None:
     return Context(ds=ds, start=start, end=end, frame=select_period(ds.frame, start, end))
 
 
-# ----------------------------------------------------------------- chrome
+# chrome
 def setup_page() -> None:
-    # Set before pal() and before the toggle is drawn: an unset toggle would write False on the first run.
+    # do this before the toggle is drawn, or the first run saves False
     st.session_state.setdefault(THEME_KEY, DEFAULT_DARK)
     assets = PROJECT_ROOT / "assets"
     st.set_page_config(
@@ -159,10 +155,7 @@ def reset_filters() -> None:
 
 
 def toolbar(ds: Dataset | None) -> None:
-    """The controls that used to live in the sidebar, as one bar at the top of every page.
-
-    Navigation itself sits in Streamlit's header (st.navigation(position="top")).
-    """
+    """Filter bar at the top of every page."""
     with st.container(key="gg_toolbar"):
         cols = st.columns([2, 1, 1, 3], vertical_alignment="center")
         if ds is not None and not ds.empty:
@@ -190,7 +183,7 @@ sidebar = toolbar  # old name, kept so external scripts that import it keep work
 
 
 def _status_html(ctx: Context | None) -> str:
-    """The selected period and how fresh the data is; the last pipeline run is in the tooltip."""
+    """Selected period and age of the data."""
     if ctx is None:
         return '<div class="gg-meta">No data loaded</div>'
     last = ctx.ds.frame.loc[ctx.ds.frame["actual"].notna(), "interval_start_utc"].max()
@@ -214,7 +207,7 @@ def _fmt_ts(ts: pd.Timestamp | None) -> str:
 
 
 def topbar(title: str, ctx: Context | None, lead: str = "", show_title: bool = True) -> None:
-    """Page title with one plain sentence on what it answers. The Overview draws its own in the scene."""
+    """Page title with one sentence under it."""
     if show_title:
         lead_html = f'<p class="gg-lead">{html.escape(lead)}</p>' if lead else ""
         st.markdown(
@@ -230,15 +223,14 @@ def topbar(title: str, ctx: Context | None, lead: str = "", show_title: bool = T
 
 
 def signed(x: float, decimals: int = 0) -> str:
-    """Format with an explicit sign and a true minus character (U+2212)."""
+    """Number with a plus or a proper minus sign."""
     return f"{x:+.{decimals}f}".replace("-", "\u2212")
 
 
 def plot(fig, **kwargs) -> None:
-    """Show a Plotly figure in the current session's light or dark template.
+    """Show a chart in the current theme.
 
-    Background and font colours are also set on the figure itself: Streamlit's frontend fills
-    paper_bgcolor from its own (light) theme whenever the figure leaves it unset.
+    Colours are set on the figure too, otherwise Streamlit uses its own background.
     """
     p = pal()
     fig.update_layout(
@@ -259,7 +251,7 @@ class Kpi:
 
 
 def kpi_row(*items: Kpi) -> None:
-    """A row of stat cards in one grid, so every card shares the same height."""
+    """Row of cards with equal height."""
     cards = []
     for k in items:
         unit = f"<small>{html.escape(k.unit)}</small>" if k.unit else ""
@@ -282,10 +274,10 @@ def _cell(value, fmt: str | None) -> str:
 
 
 def table(df: pd.DataFrame, columns: dict[str, tuple[str, str | None]], max_height: int = 420) -> None:
-    """A themed table: {column: (heading, number format or None)}.
+    """HTML table: {column: (heading, number format or None)}.
 
-    Streamlit draws st.dataframe on a canvas in its own configured theme, so it cannot follow the
-    light/dark toggle. Every value is escaped, because rejected payloads hold raw API text.
+    st.dataframe ignores our dark mode switch. Values are escaped because rejected
+    records contain raw API text.
     """
     numeric = {c for c in columns if pd.api.types.is_numeric_dtype(df[c])}
     long = {c for c in columns if c not in numeric and df[c].astype(str).str.len().max() > 60}
@@ -303,7 +295,7 @@ def table(df: pd.DataFrame, columns: dict[str, tuple[str, str | None]], max_heig
         + "</tr>"
         for row in df[list(columns)].itertuples(index=False, name=None)
     )
-    # st.html, not st.markdown: raw payloads must never be read as Markdown.
+    # not st.markdown, raw text could be read as Markdown
     st.html(
         f'<div class="gg-table" tabindex="0" style="max-height:{max_height}px">'
         f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>"

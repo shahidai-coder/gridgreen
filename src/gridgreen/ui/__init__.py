@@ -1,1 +1,1 @@
-"""Streamlit presentation layer. No ETL or database writes happen here."""
+"""Streamlit side of the project. Only reads data."""

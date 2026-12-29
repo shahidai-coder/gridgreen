@@ -1,8 +1,6 @@
-"""Grid Pulse: the interactive Overview experience.
+"""Data for the interactive Overview.
 
-Python computes every number from the stored data using the shared analytics
-functions. The browser side (pulse/index.html, ECharts) only draws it and
-handles interaction, so nothing shown is invented in JavaScript.
+All numbers are calculated here, the JavaScript in pulse/index.html only draws them.
 """
 
 from __future__ import annotations
@@ -24,7 +22,7 @@ _COMPONENT = components.declare_component("gridgreen_pulse", path=str(Path(__fil
 
 
 def _num(x: Any, nd: int = 1) -> float | None:
-    """JSON-safe number: NaN/None become null (JSON has no NaN)."""
+    """NaN and None to null, since JSON has no NaN."""
     if x is None:
         return None
     try:
@@ -42,7 +40,7 @@ def _local_portable(ts: Any) -> str | None:
 
 
 def _sankey(runs: pd.DataFrame) -> dict[str, Any] | None:
-    """Record flow of the most recent run that fetched intensity records."""
+    """Record counts of the last run that fetched data."""
     if runs.empty:
         return None
     useful = runs.loc[runs["intensity_extracted"].fillna(0) > 0]
@@ -78,7 +76,7 @@ def build_payload(
     is_demo: bool,
     palette: theme.Palette | None = None,
 ) -> dict[str, Any]:
-    """Everything the page draws, as plain JSON-safe values."""
+    """Everything the Overview needs, ready for JSON."""
     p = palette or theme.pal()
     f = frame.dropna(subset=["actual"])
     stats = summary_stats(f)
@@ -94,13 +92,12 @@ def build_payload(
         else None
     )
     recent = observed.tail(48)
-    # Completeness uses whole UK calendar days of the selected period, the same
-    # definition as the Data Quality page, so both pages report the same figure.
+    # whole UK days, same as the Data Quality page
     first_day, last_day = frame["local_date"].min(), frame["local_date"].max()
     start_utc = pd.Timestamp(first_day).tz_localize(LOCAL_TZ).tz_convert("UTC")
     end_utc = (pd.Timestamp(last_day) + pd.Timedelta(days=1)).tz_localize(LOCAL_TZ).tz_convert("UTC")
 
-    # Daily series (local dates).
+    # per day
     g = f.groupby("local_date")["actual"]
     daily = pd.DataFrame(
         {"mean": g.mean(), "median": g.median(), "min": g.min(), "max": g.max(), "n": g.count()}
@@ -111,12 +108,12 @@ def build_payload(
     daily["completeness"] = daily["n"] / daily["expected"] * 100
     dates = [str(d) for d in daily.index]
 
-    # Per-day drill-down: 48 wall-clock slots + that day's average mix.
+    # 48 slots and the average mix for each day
     slot_mat = f.pivot_table(index="local_date", columns="slot_of_day", values="actual", aggfunc="mean")
     slot_mat = slot_mat.reindex(columns=range(48))
     fcols = fuel_columns(f)
     day_mix = f.groupby("local_date")[fcols].mean() if fcols else pd.DataFrame()
-    # Cleanest complete 2-hour (4-slot) window per day, on the wall-clock grid.
+    # cleanest full 2 hours of each day
     arr = slot_mat.to_numpy(dtype="float64")
     win = np.lib.stride_tricks.sliding_window_view(arr, 4, axis=1)  # (days, 45, 4)
     complete = ~np.isnan(win).any(axis=2)
@@ -135,7 +132,7 @@ def build_payload(
             "best2h": best_start.get(d),
         }
 
-    # Carbon clock: mean by half-hour of day, for all days and by day type.
+    # average by time of day
     def clock(sub: pd.DataFrame) -> list[float | None]:
         p = profile(sub, by="slot_of_day").set_index("slot_of_day").reindex(range(48))
         return [_num(v) for v in p["mean"]]
@@ -146,7 +143,7 @@ def build_payload(
         "Weekends": clock(f[f["day_type"] == "Weekend"]),
     }
 
-    # Generation mix: period average and monthly averages.
+    # fuel mix, overall and per month
     mix_avg: dict[str, float] = {}
     monthly: dict[str, Any] = {"months": [], "series": {}}
     if fcols and f[fcols].notna().any().any():
@@ -158,7 +155,7 @@ def build_payload(
             "series": {c.removeprefix("share_"): [_num(v) for v in mm[c]] for c in fcols},
         }
 
-    # Insights from the shared analytics functions.
+    # insights
     hourly = profile(f, by="hour")
     best_h = hourly.loc[hourly["mean"].idxmin()]
     worst_h = hourly.loc[hourly["mean"].idxmax()]
@@ -207,7 +204,7 @@ def build_payload(
             }
         )
 
-    # Tip for the start-time card, from the same best-window analysis.
+    # best start time
     tip = None
     if bw.available:
         typ = bw.typical.loc[bw.typical["mean"].idxmin()]
@@ -217,7 +214,7 @@ def build_payload(
             "direction": "lower" if typ["pct_vs_baseline"] < 0 else "higher",
         }
 
-    # How the latest reading compares with the period's average for the same time of day.
+    # latest reading against the usual value for that time
     latest_slot = int(
         pd.Timestamp(latest["interval_start_utc"]).tz_convert(LOCAL_TZ).hour * 2
         + pd.Timestamp(latest["interval_start_utc"]).tz_convert(LOCAL_TZ).minute // 30
@@ -233,7 +230,7 @@ def build_payload(
         else None
     )
 
-    # Day of the week (Monday first, UK convention): mean of every half-hour on that weekday.
+    # average per weekday
     dow = pd.to_datetime(f["local_date"].astype(str)).dt.day_of_week.to_numpy()
     wk = f.assign(_dow=dow).groupby("_dow").agg(mean=("actual", "mean"), days=("local_date", "nunique"))
     wk = wk.reindex(range(7))
@@ -243,7 +240,7 @@ def build_payload(
         "days": [int(v) if pd.notna(v) else 0 for v in wk["days"]],
     }
 
-    # Zero-carbon and fossil shares (period average), and each fuel's correlation with intensity.
+    # shares and their correlation with intensity
     groups = {
         k: _num(f[c].mean()) if c in f.columns and f[c].notna().any() else None
         for k, c in (("zero_carbon", "share_zero_carbon"), ("fossil", "share_fossil"))
@@ -332,7 +329,7 @@ def build_payload(
     }
 
 
-# Pages the Overview may open. The browser can only ask for one of these names.
+# pages the browser is allowed to open
 NAV_PAGES = {
     "carbon_trends": "views/carbon_trends.py",
     "generation_mix": "views/generation_mix.py",
@@ -344,10 +341,10 @@ NAV_PAGES = {
 
 
 def nav_target(value: Any, last_handled: Any) -> str | None:
-    """Page to open for a click sent by the component, or None.
+    """Page to open after a click, or None.
 
-    The component sends {"nav": name, "t": click time}. The time makes each click unique, so a value
-    that Streamlit replays on a rerun never triggers a second, unwanted page switch.
+    "t" is the time of the click. Streamlit sends old values again on a rerun,
+    so the same t is ignored.
     """
     if not isinstance(value, dict) or value.get("t") is None or value.get("t") == last_handled:
         return None
@@ -355,5 +352,5 @@ def nav_target(value: Any, last_handled: Any) -> str | None:
 
 
 def grid_pulse(payload: dict[str, Any], key: str = "grid_pulse") -> Any:
-    """Render the component. Returns the latest navigation click, {"nav": ..., "t": ...}, or None."""
+    """Draw the component and return the last click, if any."""
     return _COMPONENT(data=payload, key=key, default=None)

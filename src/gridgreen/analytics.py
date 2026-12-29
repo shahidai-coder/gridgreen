@@ -1,8 +1,4 @@
-"""Reusable analytical functions shared by the notebook and the dashboard.
-
-All functions take the analytical frame from transform.build_analytical_frame
-and return plain DataFrames / dataclasses, so they are easy to test.
-"""
+"""Calculations used by both the notebook and the dashboard."""
 
 from __future__ import annotations
 
@@ -19,7 +15,7 @@ SLOT = pd.Timedelta(minutes=SLOT_MINUTES)
 
 
 def select_period(df: pd.DataFrame, start: date | None, end: date | None) -> pd.DataFrame:
-    """Filter by inclusive local calendar dates."""
+    """Rows between two UK dates, both included."""
     if df.empty:
         return df
     mask = pd.Series(True, index=df.index)
@@ -50,7 +46,7 @@ def summary_stats(df: pd.DataFrame, value: str = "actual") -> dict[str, object]:
 
 
 def profile(df: pd.DataFrame, by: str | list[str] = "slot_of_day", value: str = "actual") -> pd.DataFrame:
-    """Mean / median / spread of `value` grouped by `by`."""
+    """Mean, median and spread of `value` for each group."""
     keys = [by] if isinstance(by, str) else by
     d = df.dropna(subset=[value])
     if d.empty:
@@ -59,8 +55,7 @@ def profile(df: pd.DataFrame, by: str | list[str] = "slot_of_day", value: str = 
     out = g.agg(mean="mean", median="median", std="std", n="count")
     q = g.quantile([0.1, 0.9]).unstack()
     out["p10"], out["p90"] = q[0.1], q[0.9]
-    # Normal-approximation 95% CI. Half-hourly values are autocorrelated, so
-    # this interval is optimistic (too narrow); it is shown as a rough guide.
+    # rough 95% interval; half-hours are not independent, so it is too narrow
     sem = out["std"] / np.sqrt(out["n"])
     out["ci_low"], out["ci_high"] = out["mean"] - 1.96 * sem, out["mean"] + 1.96 * sem
     return out.reset_index()
@@ -94,10 +89,9 @@ def heatmap_matrix(df: pd.DataFrame, rows: str, cols: str = "hour", value: str =
 
 
 def day_type_comparison(df: pd.DataFrame, value: str = "actual") -> dict[str, object]:
-    """Weekday vs weekend, including an hour-matched difference.
+    """Compare weekdays with weekends, overall and hour by hour.
 
-    Hour matching compares like with like (weekend 14:00 vs weekday 14:00), so
-    an uneven spread of missing slots across hours cannot bias the result.
+    Comparing the same hours keeps missing data from skewing the result.
     """
     d = df.dropna(subset=[value])
     if d.empty or d["day_type"].nunique() < 2:
@@ -124,16 +118,12 @@ def day_type_comparison(df: pd.DataFrame, value: str = "actual") -> dict[str, ob
 
 
 def spearman(x: pd.Series, y: pd.Series) -> float:
-    """Spearman's rho as Pearson correlation of average ranks (ties averaged).
-
-    Implemented directly so the project does not need SciPy, which pandas
-    requires for method="spearman".
-    """
+    """Spearman correlation from ranks. pandas would need SciPy for this."""
     return float(x.rank(method="average").corr(y.rank(method="average")))
 
 
 def fuel_correlations(df: pd.DataFrame, value: str = "actual", min_n: int = 30) -> pd.DataFrame:
-    """Pearson and Spearman correlation of each fuel share with intensity."""
+    """Correlation of each fuel share with intensity."""
     rows = []
     for col in [*fuel_columns(df), "share_zero_carbon", "share_fossil"]:
         if col not in df:
@@ -155,7 +145,7 @@ def fuel_correlations(df: pd.DataFrame, value: str = "actual", min_n: int = 30) 
 
 
 def generation_share_series(df: pd.DataFrame, freq: str = "D") -> pd.DataFrame:
-    """Mean fuel shares resampled to `freq` (local time)."""
+    """Average fuel shares per `freq` in local time."""
     cols = fuel_columns(df)
     if not cols:
         return pd.DataFrame()
@@ -178,7 +168,7 @@ def resample_intensity(df: pd.DataFrame, freq: str, value: str = "actual") -> pd
     return out.loc[out["n"] > 0].reset_index()
 
 
-# ------------------------------------------------------------- best window
+# best window
 @dataclass
 class BestWindowResult:
     duration_minutes: int
@@ -218,18 +208,11 @@ def best_windows(
     min_coverage: float = 1.0,
     top_n: int = 5,
 ) -> BestWindowResult:
-    """Find the lowest-intensity contiguous windows of a given duration.
+    """Find the periods with the lowest average intensity.
 
-    Method
-    ------
-    1. Reindex to the complete UTC half-hour grid so gaps become explicit NaNs.
-    2. For every possible start slot, the window holds k = duration / 30 slots.
-       Each slot is 30 minutes, so the duration-weighted mean equals the
-       arithmetic mean of the slot values.
-    3. coverage = valid slots / k; windows below `min_coverage` are rejected.
-    4. Baseline = mean over all valid candidate windows, i.e. the expected
-       intensity of the same load started at a uniformly random time in the
-       period. The best window is compared against this baseline.
+    Gaps are filled with NaN first, and windows with too much missing data are
+    skipped. The baseline is the average of all valid windows, so it is what you
+    would get by starting at a random time.
     """
     if duration_minutes <= 0 or duration_minutes % SLOT_MINUTES:
         raise ValueError(f"duration must be a positive multiple of {SLOT_MINUTES} minutes")

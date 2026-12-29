@@ -1,13 +1,9 @@
-"""Forecast evaluation.
+"""How good the published forecast is.
 
-Sign convention: error = forecast - actual. Positive bias means NESO's
-forecast over-estimated intensity on average.
+error = forecast - actual, so a positive bias means the forecast was too high.
 
-Two sources are supported:
-* carbon_intensity rows carry the *final* published forecast for each slot.
-  Its lead time is not reported by the API, so no horizon can be assigned.
-* forecast_snapshots store the fw48h forecast captured at a known retrieval
-  time, which gives a true horizon once the matching actual is published.
+The normal rows only have the final forecast, without the time it was made. The
+snapshots do have that time, so only they can show accuracy by horizon.
 """
 
 from __future__ import annotations
@@ -48,7 +44,7 @@ def compute_metrics(forecast: pd.Series, actual: pd.Series) -> ForecastMetrics |
 
 
 def published_forecast_pairs(df: pd.DataFrame) -> pd.DataFrame:
-    """Rows where both the published forecast and the estimated actual exist."""
+    """Rows with both a forecast and an actual."""
     out = df.dropna(subset=["forecast", "actual"]).copy()
     out["error"] = out["forecast"].astype("float64") - out["actual"].astype("float64")
     return out
@@ -64,7 +60,7 @@ def metrics_by(pairs: pd.DataFrame, by: str) -> pd.DataFrame:
 
 
 def align_snapshots(snapshots: pd.DataFrame, intensity: pd.DataFrame) -> pd.DataFrame:
-    """Join snapshot forecasts to the actual for the *target* slot."""
+    """Match each saved forecast with what actually happened."""
     if snapshots.empty:
         return pd.DataFrame()
     actuals = intensity.loc[intensity["actual"].notna(), ["interval_start_utc", "actual"]]

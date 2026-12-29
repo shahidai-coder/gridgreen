@@ -1,4 +1,4 @@
-"""Validate stage: Pydantic validation with full rejection auditing."""
+"""Validate records with Pydantic and keep the rejected ones."""
 
 from __future__ import annotations
 
@@ -32,8 +32,7 @@ class RejectedRecord:
 @dataclass
 class ValidationOutcome[M: BaseModel]:
     accepted: list[M] = field(default_factory=list)
-    # Raw payload of each accepted record (same order), kept so a later cross-dataset check can still
-    # store the original payload if it rejects the record.
+    # original payloads, needed if a later check rejects the record
     accepted_raw: list[dict[str, Any]] = field(default_factory=list)
     rejected: list[RejectedRecord] = field(default_factory=list)
     exact_duplicates: int = 0
@@ -65,7 +64,7 @@ def _best_effort_start(record: dict[str, Any]) -> datetime | None:
 def _reason(exc: ValidationError, default_loc: str = "record") -> str:
     first = exc.errors()[0]
     loc = ".".join(str(p) for p in first["loc"]) or default_loc
-    # Stable category for grouping; specifics stay in error_details.
+    # short category for grouping
     msg = first["msg"].removeprefix("Value error, ").split(" (")[0]
     return f"{loc}: {msg}"
 
@@ -77,7 +76,7 @@ def validate_records[M: BaseModel](
     run_id: str,
     rejected_at: datetime | None = None,
 ) -> ValidationOutcome[M]:
-    """Validate raw dicts; exact duplicates are counted, invalid ones recorded."""
+    """Validate each record, count duplicates and collect the bad ones."""
     rejected_at = rejected_at or datetime.now(UTC)
     outcome: ValidationOutcome[M] = ValidationOutcome()
     seen: set[str] = set()
@@ -126,10 +125,9 @@ def cross_validate_intensity(
     dataset: str = "intensity",
     rejected_at: datetime | None = None,
 ) -> ValidationOutcome[IntensityRecord]:
-    """Second validation pass: check each accepted intensity record against its slot's fuel mix.
+    """Check accepted readings against the fuel mix.
 
-    Records that fail move from ``accepted`` to ``rejected`` (with their original payload), exactly like
-    a first-pass failure. A slot with no generation record cannot be checked and is kept.
+    Failed ones move to `rejected`. Slots without a mix are kept.
     """
     rejected_at = rejected_at or datetime.now(UTC)
     emitting = {

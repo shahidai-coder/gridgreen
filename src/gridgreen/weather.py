@@ -1,6 +1,6 @@
-"""Daily weather from the Visual Crossing Timeline API: extract, validate, clean, join.
+"""Daily weather from Visual Crossing.
 
-The API key comes from .env and is never logged or put in an error message.
+The key comes from .env. Never log it or put it in an error message.
 """
 
 from __future__ import annotations
@@ -22,11 +22,11 @@ MIN_SLOTS_PER_DAY = 46  # the shortest UK day (March clock change) has 46 half-h
 
 
 class WeatherError(RuntimeError):
-    """Raised when the weather API gives no usable response."""
+    """No usable answer from the weather API."""
 
 
 class WeatherDay(BaseModel):
-    """One day of weather. Limits are generous for Britain; values outside them are errors."""
+    """One day of weather."""
 
     model_config = ConfigDict(extra="ignore", frozen=True)
 
@@ -41,7 +41,7 @@ class WeatherDay(BaseModel):
 def fetch_weather(
     location: str, start: dt.date, end: dt.date, api_key: str, transport: httpx.BaseTransport | None = None
 ) -> list[dict[str, Any]]:
-    """Download daily weather for [start, end], both inclusive."""
+    """Get daily weather from start to end, both included."""
     url = f"{WEATHER_URL}/{quote(location, safe='')}/{start:%Y-%m-%d}/{end:%Y-%m-%d}"
     params = {"unitGroup": "metric", "include": "days", "elements": ELEMENTS, "contentType": "json"}
     try:
@@ -66,7 +66,7 @@ def fetch_weather(
 
 
 def validate_weather(days: list[dict[str, Any]]) -> tuple[list[WeatherDay], list[str]]:
-    """Validate each day with Pydantic. Returns the good days and a reason for each bad one."""
+    """Returns the valid days and a message for each bad one."""
     good, bad = [], []
     for day in days:
         try:
@@ -80,14 +80,14 @@ def validate_weather(days: list[dict[str, Any]]) -> tuple[list[WeatherDay], list
 
 
 def clean_weather(days: list[WeatherDay]) -> pd.DataFrame:
-    """Typed, sorted frame with one row per date."""
+    """Sorted table, one row per date."""
     df = pd.DataFrame([d.model_dump() for d in days], columns=COLUMNS)
     df["date"] = pd.to_datetime(df["date"])
     return df.drop_duplicates("date", keep="last").sort_values("date").reset_index(drop=True)
 
 
 def daily_intensity(intensity: pd.DataFrame) -> pd.DataFrame:
-    """Mean actual intensity per complete UK day."""
+    """Average intensity for each full UK day."""
     df = intensity.dropna(subset=["actual"])
     local = pd.to_datetime(df["interval_start_utc"], utc=True).dt.tz_convert(LOCAL_TZ)
     grouped = df["actual"].astype("float64").groupby(local.dt.tz_localize(None).dt.normalize())
@@ -97,5 +97,5 @@ def daily_intensity(intensity: pd.DataFrame) -> pd.DataFrame:
 
 
 def join_weather(intensity: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
-    """One row per day that has both a complete intensity record and weather."""
+    """Days that have both intensity and weather."""
     return daily_intensity(intensity).merge(weather, on="date", how="inner", validate="one_to_one")

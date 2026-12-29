@@ -1,15 +1,8 @@
-"""SYNTHETIC demonstration data source. NOT REAL GRID DATA.
+"""Made-up data in the same format as the NESO API. Not real grid data.
 
-Produces payloads shaped exactly like the NESO API so that the real pipeline
-(validate -> transform -> load) can be exercised when the API is unreachable,
-for example in offline CI or a sandbox without internet access. Any database
-built from this source is tagged `synthetic_demo` and the dashboard shows a
-permanent warning banner. Nothing here may be reported as a finding.
-
-The generator is a simple physically-motivated toy: a persistent random-walk
-wind share, a diurnal/seasonal solar share, gas filling the remainder, and
-intensity = sum(share x illustrative emission factor) + noise. A handful of
-deliberately invalid records are injected to demonstrate rejection logging.
+Used for offline demos and tests. Wind is a random walk, solar follows the time
+of day and season, gas fills the rest. Some records are broken on purpose so the
+validation has something to reject. The dashboard shows a warning on this data.
 """
 
 from __future__ import annotations
@@ -21,7 +14,7 @@ import pandas as pd
 
 from gridgreen.api_client import ApiResponse, format_api_time
 
-# Illustrative factors (gCO2/kWh), loosely based on NESO's /intensity/factors.
+# rough gCO2/kWh, based on NESO's factors
 _FACTORS = {
     "gas": 394,
     "coal": 937,
@@ -44,7 +37,7 @@ def _build(start: datetime, end: datetime, seed: int) -> pd.DataFrame:
     hour = (local.hour + local.minute / 60).to_numpy()
     winter = 0.5 + 0.5 * np.cos(2 * np.pi * (doy - 15) / 365.25)  # 1 in Jan, 0 in Jul
 
-    # Wind: AR(1) on a logit scale, windier in winter.
+    # wind drifts slowly and is stronger in winter
     z = np.zeros(n)
     for i in range(1, n):
         z[i] = 0.995 * z[i - 1] + rng.normal(0, 0.08)
@@ -57,7 +50,7 @@ def _build(start: datetime, end: datetime, seed: int) -> pd.DataFrame:
     hydro = 1.5 + 0.8 * winter + rng.normal(0, 0.2, n)
     other = np.full(n, 1.0)
     coal = np.zeros(n)
-    # Demand-shaped residual covered by gas; evening peak and weekdays push it up.
+    # gas covers the rest, more in the evening and on weekdays
     weekday = (local.day_of_week < 5).astype(float)
     peak = 6 * np.exp(-((hour - 18) ** 2) / 4) + 2 * weekday
     fixed = wind + solar + nuclear + biomass + imports + hydro + other
@@ -94,7 +87,7 @@ def _index_label(v: int) -> str:
 
 
 class SyntheticClient:
-    """Drop-in stand-in for CarbonIntensityClient. Output is SYNTHETIC."""
+    """Replaces CarbonIntensityClient with synthetic data."""
 
     def __init__(self, start: datetime, end: datetime, seed: int = 7, inject_invalid: bool = True):
         self.frame = _build(start, end, seed)

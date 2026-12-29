@@ -1,11 +1,8 @@
-"""Transform stage: pandas normalisation, deduplication, joins and features.
+"""Clean, dedupe and join the data with pandas.
 
-Timestamp policy
-----------------
-* The unique key of every half-hour is its UTC start (`interval_start_utc`).
-* Local (Europe/London) fields are *derived* for analysis only. They are never
-  used as keys, because 01:00-02:00 local repeats on the October DST day.
-* A local calendar day therefore contains 46 (March), 48 or 50 (October) slots.
+Rows are keyed by the UTC start. Local time is only for analysis, because
+01:00-02:00 happens twice when the clocks go back. That is also why a UK day can
+have 46, 48 or 50 half hours.
 """
 
 from __future__ import annotations
@@ -38,7 +35,7 @@ INTENSITY_COLUMNS = [
 WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
-# ------------------------------------------------------------- normalisation
+# normalisation
 def intensity_to_frame(records: Iterable[IntensityRecord]) -> pd.DataFrame:
     rows = [
         {
@@ -77,12 +74,9 @@ def generation_to_frame(records: Iterable[GenerationRecord]) -> pd.DataFrame:
     return df
 
 
-# ------------------------------------------------------------- deduplication
+# deduplication
 def dedupe_intensity(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """Keep one row per slot: prefer rows with an actual, then with a forecast.
-
-    The sort is stable and fully specified, so the result is deterministic.
-    """
+    """Keep one row per slot, the one with an actual if possible."""
     if df.empty:
         return df, 0
     ranked = df.assign(
@@ -109,14 +103,14 @@ def dedupe_generation(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
 
 
 def filter_range(df: pd.DataFrame, start: datetime, end: datetime) -> pd.DataFrame:
-    """Keep rows whose slot starts in [start, end)."""
+    """Rows that start in [start, end)."""
     mask = (df["interval_start_utc"] >= pd.Timestamp(start)) & (df["interval_start_utc"] < pd.Timestamp(end))
     return df.loc[mask].reset_index(drop=True)
 
 
-# ------------------------------------------------------------- data quality
+# data quality
 def expected_slots(start: datetime, end: datetime) -> pd.DatetimeIndex:
-    """All UTC half-hour slot starts in [start, end)."""
+    """Every half hour in [start, end)."""
     s = pd.Timestamp(start).tz_convert("UTC").ceil(SLOT_FREQ)
     e = pd.Timestamp(end).tz_convert("UTC")
     return pd.date_range(s, e, freq=SLOT_FREQ, inclusive="left")
@@ -125,7 +119,7 @@ def expected_slots(start: datetime, end: datetime) -> pd.DatetimeIndex:
 def detect_missing_intervals(
     df: pd.DataFrame, start: datetime, end: datetime, column: str | None = None
 ) -> pd.DatetimeIndex:
-    """Expected slots absent from df (or present but with a null `column`)."""
+    """Half hours that are missing, or empty in `column`."""
     present = df
     if column is not None:
         present = df.loc[df[column].notna()]
@@ -134,12 +128,12 @@ def detect_missing_intervals(
 
 
 def slots_per_local_day(start: datetime, end: datetime) -> pd.Series:
-    """Number of half-hour slots in each local calendar day (46/48/50)."""
+    """Half hours in each UK day (46, 48 or 50)."""
     local = expected_slots(start, end).tz_convert(LOCAL_TZ)
     return pd.Series(local.date).value_counts().sort_index()
 
 
-# ------------------------------------------------------------- features
+# features
 def season_of(month: int) -> str:
     return SEASON_BY_MONTH[month]
 
@@ -151,8 +145,7 @@ def add_time_features(df: pd.DataFrame, ts_col: str = "interval_start_utc") -> p
     out["local_date"] = local.dt.date
     out["hour"] = local.dt.hour.astype("int16")
     out["minute"] = local.dt.minute.astype("int16")
-    # Wall-clock slot of day (0..47). On the October change two different UTC
-    # slots share a wall-clock slot; this is correct for time-of-day profiles.
+    # clock time slot 0-47; in October two UTC slots share one, which is fine for daily profiles
     out["slot_of_day"] = (out["hour"] * 2 + out["minute"] // 30).astype("int16")
     out["time_label"] = local.dt.strftime("%H:%M")
     out["weekday_num"] = local.dt.day_of_week.astype("int16")
@@ -171,7 +164,7 @@ def add_time_features(df: pd.DataFrame, ts_col: str = "interval_start_utc") -> p
 
 
 def generation_wide(gen: pd.DataFrame) -> pd.DataFrame:
-    """Pivot long generation shares to one column per fuel (`share_<fuel>`)."""
+    """One column per fuel, named share_<fuel>."""
     if gen.empty:
         return pd.DataFrame(columns=["interval_start_utc"])
     wide = gen.pivot_table(index="interval_start_utc", columns="fuel", values="perc", aggfunc="first")
@@ -190,11 +183,9 @@ def generation_wide(gen: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_analytical_frame(intensity: pd.DataFrame, generation: pd.DataFrame) -> pd.DataFrame:
-    """Left-join generation onto intensity by UTC slot and add features.
+    """Add the fuel mix to the intensity rows.
 
-    Intensity is the analytical spine; slots lacking generation keep NaN shares
-    (they are not imputed). `forecast_error` = forecast - actual, so a positive
-    value means the forecast over-estimated intensity.
+    Slots without a mix stay as NaN. forecast_error is forecast - actual.
     """
     base = intensity.copy()
     if base.empty:

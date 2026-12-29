@@ -1,4 +1,4 @@
-"""Reusable Plotly figure builders. Every chart carries units and a title."""
+"""Plotly charts. All of them have a title and units."""
 
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def time_series(df: pd.DataFrame, title: str, stat: str = "mean", show_range: bo
 
 
 def grid_strip(df: pd.DataFrame, value: str = "actual", title: str | None = None) -> go.Figure:
-    """Signature view: every half-hour as a cell, day by time of day."""
+    """Heatmap with every half hour, day by time."""
     d = df.dropna(subset=[value])
     mat = d.pivot_table(index="time_label", columns="local_date", values=value, aggfunc="mean")
     mat = mat.sort_index()
@@ -313,7 +313,7 @@ def correlation_bars(corr: pd.DataFrame) -> go.Figure:
 def typical_start_chart(
     typical: pd.DataFrame, best_time: str | None, baseline: float, hours: float
 ) -> go.Figure:
-    """Line (not bars) so a non-zero y-axis does not exaggerate differences."""
+    """A line, because bars would need the axis to start at 0."""
     fig = go.Figure()
     fig.add_trace(
         go.Scatter(

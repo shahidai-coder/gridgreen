@@ -1,4 +1,4 @@
-"""Generate notebooks/gridgreen_eda.ipynb (kept as code so the notebook is reviewable in diffs)."""
+"""Writes notebooks/gridgreen_eda.ipynb. Easier to review in git than the notebook itself."""
 
 from __future__ import annotations
 

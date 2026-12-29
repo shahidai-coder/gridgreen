@@ -1,10 +1,7 @@
-"""Orchestrates Extract -> Validate -> Transform -> Load for one run.
+"""Runs extract, validate, transform and load.
 
-Restartability: each run is logged as 'running' before work starts and all
-analytical writes happen in a single transaction, so a crash leaves either
-the previous state or the complete new state. Failed 14-day chunks are
-recorded in the run message; re-running the same range is always safe
-because every load is an idempotent upsert.
+Everything is written in one transaction, so a crash leaves the old data as it
+was. Failed chunks are listed in the run message and can be run again.
 """
 
 from __future__ import annotations
@@ -82,7 +79,7 @@ def _write_run(con, summary: RunSummary, started_at: datetime, finished: bool) -
 def resolve_range(
     con, start: datetime | None, end: datetime | None, now: datetime, lookback_days: int
 ) -> tuple[datetime, datetime]:
-    """Explicit range wins; otherwise resume from the last slot with an actual."""
+    """Use the given range, or continue from the last actual."""
     end = floor_slot(end or now)
     if start is None:
         last = database.last_actual_slot(con)
@@ -132,7 +129,7 @@ def run_pipeline(
         return summary
 
     try:
-        # ---------------- Extract
+        # Extract
         ext_i = extract_intensity(client, range_start, range_end)
         ext_g = extract_generation(client, range_start, range_end)
         ext_f = extract_forecast_snapshot(client, now) if snapshot_forecast else None
@@ -142,10 +139,10 @@ def run_pipeline(
         summary.intensity_extracted = len(ext_i.records)
         summary.generation_extracted = len(ext_g.records)
 
-        # ---------------- Validate
+        # Validate
         val_i = validate_records(ext_i.records, IntensityRecord, "intensity", run_id)
         val_g = validate_records(ext_g.records, GenerationRecord, "generation", run_id)
-        # Second pass: an intensity value can be valid alone but impossible next to the fuel mix.
+        # compare intensity with the fuel mix
         val_i = cross_validate_intensity(val_i, val_g.accepted, run_id)
         val_f = (
             validate_records(ext_f.records, IntensityRecord, "forecast_snapshot", run_id) if ext_f else None
@@ -157,17 +154,17 @@ def run_pipeline(
         all_rejected = val_i.rejected + val_g.rejected + (val_f.rejected if val_f else [])
         summary.rejection_reasons = summarize_rejections(all_rejected)
 
-        # ---------------- Transform
+        # Transform
         df_i, dup_i = transform.dedupe_intensity(transform.intensity_to_frame(val_i.accepted))
         df_g, dup_g = transform.dedupe_generation(transform.generation_to_frame(val_g.accepted))
-        # Chunk boundaries may return a neighbouring slot; keep the requested range only.
+        # the API can return a slot just outside the range
         df_i = transform.filter_range(df_i, range_start, range_end)
         df_g = transform.filter_range(df_g, range_start, range_end)
         summary.duplicates_removed = dup_i + dup_g + val_i.exact_duplicates + val_g.exact_duplicates
         summary.missing_intervals = len(
             transform.detect_missing_intervals(df_i, range_start, range_end, column="actual")
         )
-        # Slots whose only payload in this run was rejected must not keep an older stored value.
+        # remove old values for slots that were rejected this time
         accepted_slots = set(df_i["interval_start_utc"])
         stale_slots = sorted(
             {
@@ -190,7 +187,7 @@ def run_pipeline(
                 (snap["interval_start_utc"] - snap["retrieved_at"]).dt.total_seconds() // 60
             ).astype("int64")
 
-        # ---------------- Load (single transaction)
+        # Load (single transaction)
         con.execute("BEGIN TRANSACTION")
         try:
             loaded_at = datetime.now(UTC)

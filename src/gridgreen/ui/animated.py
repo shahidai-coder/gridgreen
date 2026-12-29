@@ -1,8 +1,4 @@
-"""Data-driven animated components (rendered in a sandboxed iframe).
-
-`grid_replay` draws the real half-hourly values for the selected period and
-replays them day by day. The animation shows the data; it adds nothing to it.
-"""
+"""Animated heatmap that replays the selected period day by day."""
 
 from __future__ import annotations
 
@@ -19,8 +15,7 @@ def _matrix(df: pd.DataFrame, value: str) -> tuple[list[str], list[list[int | No
     d = df.dropna(subset=[value])
     if d.empty:
         return [], []
-    # Wall-clock slot by local date. On the October change two UTC slots share a
-    # wall-clock slot and are averaged; on the March change one hour is absent (null).
+    # in October two slots share a clock time and are averaged, in March one hour is empty
     mat = d.pivot_table(index="slot_of_day", columns="local_date", values=value, aggfunc="mean")
     mat = mat.reindex(range(48))
     days = [pd.Timestamp(c).strftime("%Y-%m-%d") for c in mat.columns]
@@ -29,7 +24,7 @@ def _matrix(df: pd.DataFrame, value: str) -> tuple[list[str], list[list[int | No
 
 
 def grid_replay(df: pd.DataFrame, value: str = "actual", height: int = 430) -> bool:
-    """Render the animated grid. Returns False (and renders nothing) if there is no data."""
+    """Draw the heatmap. Returns False if there is no data."""
     days, rows = _matrix(df, value)
     if not days:
         return False
@@ -42,7 +37,7 @@ def grid_replay(df: pd.DataFrame, value: str = "actual", height: int = 430) -> b
         "scale": [[s, c] for s, c in theme.pal().INTENSITY_SCALE],
     }
     html = _HTML.replace("__DATA__", json.dumps(payload, separators=(",", ":")))
-    # Longest names first, so __TEXT_2__ is not read as __TEXT__.
+    # longest first, otherwise __TEXT__ would match inside __TEXT_2__
     for token in ("SURFACE_2", "SURFACE", "ACCENT", "TEXT_2", "TEXT_3", "TEXT", "BORDER", "GRID"):
         html = html.replace(f"__{token}__", getattr(theme.pal(), token))
     html = html.replace("__FACES__", theme.font_faces("app/static"))

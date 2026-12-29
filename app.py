@@ -1,11 +1,11 @@
-"""GridGreen Streamlit entry point: page setup, top navigation and the filter bar."""
+"""Starts the dashboard: page setup, navigation and filter bar."""
 
 from __future__ import annotations
 
 import sys
 from pathlib import Path
 
-# Make `src/` importable when the package is not pip-installed (e.g. Streamlit Cloud).
+# lets Streamlit Cloud find src/ without installing the package
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 import streamlit as st

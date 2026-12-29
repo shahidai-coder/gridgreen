@@ -1,8 +1,6 @@
-"""Build a SYNTHETIC demo database through the real pipeline code.
+"""Build the demo database with made-up data.
 
-The output (data/demo/gridgreen_demo.duckdb) is tagged 'synthetic_demo'.
-It exists only to demonstrate and test the software offline. It is not
-NESO data and must never be used for findings.
+It is tagged synthetic_demo and is only for offline demos and tests, not findings.
 """
 
 from __future__ import annotations

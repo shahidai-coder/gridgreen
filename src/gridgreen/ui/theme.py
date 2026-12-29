@@ -1,4 +1,4 @@
-"""Design tokens, global CSS and the Plotly template for GridGreen."""
+"""Colours, CSS and the Plotly template."""
 
 from __future__ import annotations
 
@@ -8,15 +8,8 @@ from dataclasses import dataclass
 import plotly.graph_objects as go
 import plotly.io as pio
 
-# ============================================================================
-# PALETTE "Clean to carbon": the single place to change GridGreen's colours.
-# Neutral graphite for every surface, so the data carries the colour. The two
-# colours come from the subject: sea teal for clean wind and water power, ember
-# for burnt gas. They are the two ends of INTENSITY_SCALE, and the accent is the
-# clean end, so teal always means "cleanest" or "selected" and nothing else.
-# Teal to ember stays readable with red-green colour blindness (tested).
-# Mirrored in .streamlit/config.toml and assets/*.svg (tests/test_theme.py).
-# ============================================================================
+# Colours. Teal is the clean end of the scale and orange the dirty end; the rest is grey.
+# Also change .streamlit/config.toml and assets/*.svg when editing these (test_theme.py checks).
 FONT_STACK = "'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
 MONO_STACK = "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
@@ -53,8 +46,7 @@ class Palette:
     INTENSITY_SCALE: list
 
 
-# Fuels are grouped by hue: cool colours are zero-carbon, warm colours emit, greys are unknown or mixed.
-# Design choices for readability, not official NESO colours.
+# cool colours are zero-carbon, warm ones emit, greys are mixed (our choice, not NESO)
 LIGHT = Palette(
     name="light",
     CANVAS="#F5F5F6",
@@ -146,8 +138,7 @@ DARK = Palette(
 )
 
 
-# The Overview's day scene has three lights instead of the two page themes, blended by the height of the sun.
-# White text sits on sky_top and sky_mid, so both stay dark enough for it in all three (tested).
+# three sky colours blended by sun height; the top ones stay dark for white text
 SCENES = {
     "day": {
         "sky_top": "#28586A",
@@ -204,7 +195,7 @@ SCENES = {
 
 
 def is_dark() -> bool:
-    """Dark mode for the current Streamlit session (False outside a running app)."""
+    """True if this session is in dark mode."""
     try:
         import streamlit as st
         from streamlit.runtime.scriptrunner import get_script_run_ctx
@@ -217,12 +208,12 @@ def is_dark() -> bool:
 
 
 def pal() -> Palette:
-    """The palette of the *current session*, so one viewer switching never changes another viewer's page."""
+    """Palette of this session."""
     return DARK if is_dark() else LIGHT
 
 
 class _ActivePalette:
-    """Attribute access resolves against the current session's palette: P.TEXT, P.ACCENT..."""
+    """Reads colours from the current palette, e.g. P.TEXT."""
 
     def __getattr__(self, name: str):
         return getattr(pal(), name)
@@ -290,10 +281,9 @@ _TEMPLATE_LOCK = threading.Lock()
 
 
 def register_plotly_template() -> None:
-    """Register light and dark templates once per process; light is the default (notebook, exports).
+    """Register both Plotly templates once.
 
-    Both palettes are registered together, so one registration serves every session; the lock stops
-    two sessions starting at the same moment from registering twice.
+    The lock is for two sessions starting at the same time.
     """
     with _TEMPLATE_LOCK:
         if "gridgreen_dark" in pio.templates and "gridgreen" in pio.templates:
@@ -305,7 +295,7 @@ def register_plotly_template() -> None:
 
 
 def font_faces(base: str) -> str:
-    """@font-face rules for the self-hosted IBM Plex files in static/. `base` is the path to that folder."""
+    """Font CSS for the files in static/."""
     faces = (
         ("IBM Plex Sans", 400, "IBMPlexSans-Regular"),
         ("IBM Plex Sans", 500, "IBMPlexSans-Medium"),
@@ -319,10 +309,9 @@ def font_faces(base: str) -> str:
 
 
 def global_css(p: Palette) -> str:
-    """All page CSS for one palette. Injected on every run so the dark-mode toggle applies at once.
+    """Page CSS for one palette.
 
-    Selectors are Streamlit 1.66's own data-testid attributes. Streamlit styles its elements with class
-    selectors, so overrides need .stApp plus !important to win. Spacing sits on a 4px grid.
+    Uses Streamlit 1.66 data-testid names and needs !important to win over its styles.
     """
     ease = "cubic-bezier(.22,1,.36,1)"
     return f"""

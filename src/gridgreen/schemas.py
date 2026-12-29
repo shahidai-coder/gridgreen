@@ -1,8 +1,4 @@
-"""Pydantic models describing the API payloads we accept.
-
-A record that fails these models is never dropped silently: validate.py turns
-the ValidationError into a RejectedRecord that is stored in DuckDB.
-"""
+"""Pydantic models for the API data. Records that fail are saved with the reason in validate.py."""
 
 from __future__ import annotations
 
@@ -31,7 +27,7 @@ VALID_INDEX = {"very low", "low", "moderate", "high", "very high"}
 
 
 def to_aligned_utc(value: datetime) -> datetime:
-    """Convert to UTC and require exact half-hour alignment."""
+    """Convert to UTC and check it is exactly on the half hour."""
     value = value.astimezone(UTC)
     if value.minute not in (0, 30) or value.second or value.microsecond:
         raise ValueError(f"timestamp not aligned to a half-hour slot ({value.isoformat()})")
@@ -117,11 +113,10 @@ class GenerationRecord(_Interval):
 
 
 class IntensityMixCheck(BaseModel):
-    """Cross-dataset plausibility check: one intensity reading against the same half-hour's fuel mix.
+    """Checks a reading against the fuel mix of the same half hour.
 
-    The 0-1000 range check alone accepts an "actual" of exactly 0, but 0 gCO2/kWh is physically
-    impossible while gas, coal, oil or biomass plants are generating. Each endpoint is valid on its own,
-    so this can only be checked once both records for the slot are known.
+    0 is inside the allowed range, but it cannot be real while gas, coal, oil
+    or biomass plants are running.
     """
 
     model_config = ConfigDict(frozen=True)

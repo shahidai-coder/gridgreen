@@ -1,4 +1,4 @@
-"""Load stage: transactional, idempotent upserts into DuckDB."""
+"""Write the cleaned data to DuckDB. Running it twice gives the same result."""
 
 from __future__ import annotations
 
@@ -20,10 +20,9 @@ def _count(con: duckdb.DuckDBPyConnection, table: str) -> int:
 def upsert_intensity(
     con: duckdb.DuckDBPyConnection, df: pd.DataFrame, run_id: str, source: str, loaded_at: datetime
 ) -> int:
-    """Upsert by UTC slot. Returns the number of new slots.
+    """Insert or update by UTC slot. Returns how many slots are new.
 
-    COALESCE keeps an existing estimated actual if a later payload omits it,
-    and fills a previously-null actual once NESO publishes one.
+    COALESCE keeps the old actual if the new data does not have one.
     """
     if df.empty:
         return 0
@@ -57,10 +56,10 @@ def upsert_intensity(
 
 
 def delete_intensity_slots(con: duckdb.DuckDBPyConnection, slots: Iterable[datetime]) -> int:
-    """Remove stored intensity rows for slots whose latest payload was rejected.
+    """Delete stored rows that are rejected now.
 
-    An upsert never deletes, so without this a value accepted by an older, weaker rule would stay in the
-    analytical table forever, even after validation starts rejecting it. Returns the rows removed.
+    Updating never deletes, so bad values loaded before a rule existed would
+    stay. Returns the number of deleted rows.
     """
     removed = 0
     for slot in slots:
@@ -97,7 +96,7 @@ def upsert_generation(
 
 
 def upsert_rejected(con: duckdb.DuckDBPyConnection, rejected: Iterable[RejectedRecord]) -> int:
-    """Idempotent audit log: one row per distinct bad payload, with sighting counts."""
+    """Store rejected records, one row each, and count repeats."""
     rows = list(rejected)
     for r in rows:
         con.execute(
@@ -154,7 +153,7 @@ CSV_QUERIES = {
 
 
 def export_csv(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
-    """Write the cleaned, validated data to CSV. Timestamps are always written in UTC."""
+    """Save the cleaned tables as CSV, times in UTC."""
     out_dir.mkdir(parents=True, exist_ok=True)
     con.execute("SET TimeZone = 'UTC'")
     written = []
@@ -166,7 +165,7 @@ def export_csv(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
 
 
 def export_parquet(con: duckdb.DuckDBPyConnection, out_dir: Path) -> list[Path]:
-    """Write every table to Parquet via DuckDB's native COPY."""
+    """Save every table as Parquet."""
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
     for table in TABLES:

@@ -32,7 +32,7 @@ if ctx is None:
     st.stop()
 
 DUR = {"30 min": 30, "1 hour": 60, "2 hours": 120, "3 hours": 180, "4 hours": 240, "6 hours": 360}
-# Duration gets its own row so all six options fit on a 1280px laptop screen.
+# own row, otherwise the six options do not fit on a laptop
 dur_label = st.segmented_control(
     "Load duration", list(DUR), default="2 hours", required=True, key="gg_bt_dur"
 )

@@ -1,4 +1,4 @@
-"""Guard against platform-specific code that passes on Linux but breaks on Windows."""
+"""Checks for things that work on Linux but fail on Windows."""
 
 import re
 from pathlib import Path
@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_no_glibc_only_strftime_codes():
-    # '%-d', '%-H' etc. are glibc extensions; Windows raises "Invalid format string".
+    # '%-d' and similar crash on Windows
     offenders = [
         f"{p.relative_to(ROOT)}:{i}"
         for p in [*ROOT.glob("src/**/*.py"), *ROOT.glob("views/*.py"), ROOT / "app.py"]
@@ -27,7 +27,7 @@ def test_day_month_year_has_no_leading_zero():
 
 
 def test_text_files_are_read_with_explicit_utf8():
-    # Without encoding=, Python on Windows decodes with cp1252 and fails on UTF-8 text such as "CO₂".
+    # Windows reads cp1252 by default and fails on text like "CO₂"
     pattern = re.compile(r"\.read_text\(\s*\)|\bopen\((?![^)]*encoding=)[^)]*\)")
     offenders = [
         f"{p.relative_to(ROOT)}:{i}"

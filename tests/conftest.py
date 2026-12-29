@@ -1,4 +1,4 @@
-"""Shared deterministic fixtures. All data here is hand-written TEST DATA."""
+"""Fixtures. All values are made up."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def generation_payload(start: datetime, mix: dict[str, float] | None = None) -> 
 
 @pytest.fixture
 def frame_from_values():
-    """Build an analytical frame from {utc_start: actual} test values."""
+    """Small frame from {utc_start: actual}."""
 
     def _make(values: dict[datetime, float | None], forecast_offset: float = 0.0) -> pd.DataFrame:
         starts = sorted(values)

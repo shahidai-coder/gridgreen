@@ -116,10 +116,10 @@ def connect(path: Path | str, read_only: bool = False) -> duckdb.DuckDBPyConnect
 
 
 def scalar(con: duckdb.DuckDBPyConnection, sql: str, params: list | None = None):
-    """Run a query and return the first value, always draining the result.
+    """Run a query and return the first value.
 
-    DuckDB 2.0 keeps a partially-fetched result open (fetchone() is not enough),
-    and register() refuses to run while one is pending, so every read drains.
+    fetchone() leaves the result open in DuckDB 2.0 and register() then fails,
+    so read everything.
     """
     rows = con.execute(sql, params or []).fetchall()
     return rows[0][0] if rows else None
@@ -151,9 +151,8 @@ def set_metadata(con: duckdb.DuckDBPyConnection, key: str, value: str) -> None:
 
 
 def last_actual_slot(con: duckdb.DuckDBPyConnection) -> datetime | None:
-    """Start of the most recent slot that already has an estimated actual."""
-    # Fetched as epoch microseconds: DuckDB 2.0 needs pytz to return a
-    # TIMESTAMPTZ as a Python object, and we avoid that extra dependency.
+    """Latest slot that has an actual value."""
+    # microseconds, because DuckDB needs pytz to return the timestamp itself
     us = scalar(
         con,
         "SELECT epoch_us(max(interval_start_utc)) FROM carbon_intensity WHERE actual IS NOT NULL",
@@ -168,7 +167,7 @@ def table_counts(con: duckdb.DuckDBPyConnection) -> dict[str, int]:
 
 def _df(con: duckdb.DuckDBPyConnection, sql: str) -> pd.DataFrame:
     with warnings.catch_warnings():
-        # Raised inside DuckDB's own pandas conversion (pandas 3.1 deprecation), not our code.
+        # warning comes from DuckDB, not from our code
         warnings.filterwarnings("ignore", message="The inplace keyword in DataFrame.drop")
         df = con.execute(sql).df()
     for col in df.columns:

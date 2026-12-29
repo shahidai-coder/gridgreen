@@ -1,4 +1,4 @@
-"""Run the hand-written sample fixtures through validation and transformation."""
+"""Run the sample files through validation and transform."""
 
 import json
 from pathlib import Path

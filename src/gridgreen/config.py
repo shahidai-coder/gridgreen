@@ -1,8 +1,4 @@
-"""Central configuration and domain definitions.
-
-Every analytical assumption (seasons, fuel groupings, tolerances) lives here so
-that the notebook, the dashboard and the tests all share one definition.
-"""
+"""Settings and definitions shared by the notebook, dashboard and tests."""
 
 from __future__ import annotations
 
@@ -21,23 +17,21 @@ PARQUET_DIR = DATA_DIR / "parquet"
 CSV_DIR = DATA_DIR / "csv"
 WEATHER_CSV = CSV_DIR / "weather_daily.csv"
 
-# Read the project's .env (API key and optional overrides). Real environment variables win.
+# load .env; real environment variables win
 load_dotenv(PROJECT_ROOT / ".env")
 
 API_BASE_URL = "https://api.carbonintensity.org.uk"
 LOCAL_TZ = ZoneInfo("Europe/London")
 SLOT_MINUTES = 30
 
-# The /intensity/{from}/{to} endpoint documents a 14-day maximum range.
-# /generation/{from}/{to} documents no limit, so the same safe window is used.
+# the intensity endpoint allows 14 days per request; generation has no stated limit, so use the same
 MAX_CHUNK_DAYS = 14
 
-# Plausibility range required by the project brief (gCO2/kWh).
+# allowed range from the project brief (gCO2/kWh)
 INTENSITY_MIN = 0
 INTENSITY_MAX = 1000
 
-# The generation endpoint returns percentage shares ("perc"), never MW.
-# A complete mix should sum to 100; rounding in the source justifies ±1 pp.
+# shares are percentages and rounded, so allow 1 point either side of 100
 SHARE_TOLERANCE_PP = 1.0
 
 KNOWN_FUELS: tuple[str, ...] = (
@@ -59,20 +53,18 @@ FUEL_ALIASES: dict[str, str] = {
     "interconnectors": "imports",
 }
 
-# Analytical groupings (documented in README > Methodology).
+# fuel groups, explained in the README
 ZERO_CARBON_FUELS: tuple[str, ...] = ("hydro", "nuclear", "solar", "wind")
 FOSSIL_FUELS: tuple[str, ...] = ("coal", "gas", "oil")
-# Fuels that always emit CO2 when they run (used by the zero-intensity plausibility check).
+# these always emit CO2
 CARBON_EMITTING_FUELS: tuple[str, ...] = (*FOSSIL_FUELS, "biomass")
-# Smallest emitting share that makes a reading of exactly 0 gCO2/kWh impossible. Biomass has the lowest
-# emission factor of these fuels (about 120 gCO2/kWh in NESO's methodology), so 1 pp of it alone adds
-# about 1.2 gCO2/kWh, which cannot round down to 0.
+# biomass emits least of these (about 120 gCO2/kWh), so even 1% of it adds more than 1 g
+# and the reading cannot be 0
 EMITTING_SHARE_MIN_PP = 1.0
-# biomass: combustion with non-zero NESO emission factor -> neither group.
-# imports: mixed, unknown foreign generation -> reported separately.
-# other / storage / unrecognised -> "other".
+# biomass, imports and other are in neither group: biomass emits, and we do not know
+# how imported power was made
 
-# Meteorological seasons (UK Met Office convention).
+# Met Office seasons
 SEASON_BY_MONTH: dict[int, str] = {
     12: "Winter",
     1: "Winter",
@@ -111,7 +103,7 @@ class Settings:
 
 
 def get_settings() -> Settings:
-    """Read settings from the environment, falling back to safe defaults."""
+    """Read the settings from the environment, with defaults."""
     return Settings(
         db_path=Path(os.getenv("GRIDGREEN_DB_PATH", str(DEFAULT_DB_PATH))),
         api_base_url=os.getenv("GRIDGREEN_API_BASE_URL", API_BASE_URL),
@@ -122,7 +114,7 @@ def get_settings() -> Settings:
 
 
 def get_weather_api_key() -> str:
-    """Return the Visual Crossing key from .env, or stop with instructions."""
+    """Weather API key from .env. Stops with instructions if it is missing."""
     key = os.getenv("WEATHER_API_KEY", "").strip()
     if not key or key == "your_key_here":
         raise RuntimeError(
@@ -132,13 +124,13 @@ def get_weather_api_key() -> str:
 
 
 def standardize_fuel(name: str) -> str:
-    """Normalise a fuel label to lowercase canonical form."""
+    """Fuel name in lower case, with aliases fixed."""
     key = " ".join(name.strip().lower().split())
     return FUEL_ALIASES.get(key, key)
 
 
 def fuel_category(fuel: str) -> str:
-    """Map a canonical fuel to its analytical category."""
+    """Which group a fuel belongs to."""
     if fuel in ZERO_CARBON_FUELS:
         return "zero_carbon"
     if fuel in FOSSIL_FUELS:

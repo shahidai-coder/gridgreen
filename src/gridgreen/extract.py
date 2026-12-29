@@ -1,4 +1,4 @@
-"""Extract stage: chunked, failure-tolerant retrieval of raw API records."""
+"""Download the raw records in chunks. One failed chunk does not stop the others."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ class ExtractResult:
 def chunk_ranges(
     start: datetime, end: datetime, max_days: int = MAX_CHUNK_DAYS
 ) -> list[tuple[datetime, datetime]]:
-    """Split [start, end) into consecutive windows of at most max_days."""
+    """Split a date range into chunks of max_days or less."""
     if start.tzinfo is None or end.tzinfo is None:
         raise ValueError("start and end must be timezone-aware")
     if end <= start:
@@ -78,7 +78,7 @@ def extract_generation(client: CarbonIntensityClient, start: datetime, end: date
 
 
 def extract_forecast_snapshot(client: CarbonIntensityClient, at: datetime) -> ExtractResult:
-    """Capture the forward 48h forecast as published at `at` (for horizon analysis)."""
+    """Save the current 48h forecast with the time it was fetched."""
     result = ExtractResult(dataset="forecast_snapshot", requests=1)
     try:
         response = client.intensity_forecast_48h(at)

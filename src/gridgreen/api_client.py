@@ -1,9 +1,4 @@
-"""Thin HTTP client for the NESO Carbon Intensity API.
-
-Responsibilities: build URLs, enforce timeouts, retry transient failures with
-bounded exponential backoff, and check the response envelope. It knows nothing
-about analytics.
-"""
+"""Client for the NESO API: URLs, timeouts, retries and a check of the response."""
 
 from __future__ import annotations
 
@@ -24,11 +19,11 @@ MAX_BACKOFF_S = 30.0
 
 
 class ApiError(RuntimeError):
-    """Raised when the API cannot provide a usable response."""
+    """The API gave no usable response."""
 
 
 class ApiSchemaError(ApiError):
-    """Raised when the response body does not match the documented envelope."""
+    """The response does not look like the docs say."""
 
 
 @dataclass(frozen=True)
@@ -38,7 +33,7 @@ class ApiResponse:
 
 
 def format_api_time(dt: datetime) -> str:
-    """Format a datetime in the API's ISO8601 form, e.g. 2026-01-01T00:00Z."""
+    """Date format used by the API, e.g. 2026-01-01T00:00Z."""
     if dt.tzinfo is None:
         raise ValueError("API timestamps must be timezone-aware")
     return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%MZ")
@@ -73,7 +68,7 @@ class CarbonIntensityClient:
     def close(self) -> None:
         self._client.close()
 
-    # ---------------------------------------------------------------- core
+    # core
     def _backoff(self, attempt: int, response: httpx.Response | None) -> float:
         if response is not None and (ra := response.headers.get("Retry-After")):
             try:
@@ -118,7 +113,7 @@ class CarbonIntensityClient:
             raise ApiSchemaError(f"{url} 'data' is not a list of objects")
         return data
 
-    # ------------------------------------------------------------ endpoints
+    # endpoints
     def intensity(self, start: datetime, end: datetime) -> ApiResponse:
         return self.get(f"/intensity/{format_api_time(start)}/{format_api_time(end)}")
 

@@ -150,7 +150,7 @@ def test_failed_run_is_logged_and_nothing_is_loaded(tmp_path):
 
 
 class _ReplayClient:
-    """Serves fixed payloads, like the API returning the same history on every call."""
+    """Always returns the same data, like the API does for old dates."""
 
     def __init__(self, intensity: list[dict], generation: list[dict]):
         self._intensity, self._generation = intensity, generation
@@ -163,7 +163,7 @@ class _ReplayClient:
 
 
 def test_pipeline_removes_a_stored_slot_that_validation_now_rejects(tmp_path):
-    """The 2026-08-06 11:00 UTC case: actual = 0 was loaded under the old 0-1000 range rule."""
+    """6 Aug 2026, 11:00 UTC: actual = 0 got in under the old rule."""
     db = tmp_path / "z.duckdb"
     t0 = datetime(2026, 8, 6, 10, 30, tzinfo=UTC)
     slots = [t0 + timedelta(minutes=30 * i) for i in range(3)]
@@ -175,7 +175,7 @@ def test_pipeline_removes_a_stored_slot_that_validation_now_rejects(tmp_path):
         ],
         [generation_payload(s, mix) for s in slots],
     )
-    # State before the fix: the impossible reading is already in the analytical table.
+    # the bad reading is already stored
     c = database.connect(db)
     database.init_schema(c)
     old = pd.DataFrame(

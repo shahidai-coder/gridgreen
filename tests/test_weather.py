@@ -1,4 +1,4 @@
-"""Weather source and CSV export. No test here calls the real API."""
+"""Weather and CSV tests. The real API is never called."""
 
 import datetime as dt
 

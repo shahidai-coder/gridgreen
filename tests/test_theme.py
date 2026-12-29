@@ -1,8 +1,6 @@
-"""Keep the colour scheme consistent and accessible.
+"""Contrast and colour checks.
 
-theme.py is the single source of truth. Files that cannot import Python
-(.streamlit/config.toml, the SVG logos) must mirror it, and text colours must
-meet WCAG 2.1 contrast minimums.
+config.toml and the SVG logos cannot import theme.py, so check they still match.
 """
 
 import re
@@ -53,7 +51,7 @@ def test_colour_pairs_meet_wcag_contrast(palette, fg, bg, minimum):
 
 
 def _deuteranopia(h: str) -> tuple[float, float, float]:
-    """Simulated linear RGB for red-green colour blindness (Machado et al. 2009, severity 1.0)."""
+    """Colour as seen with red-green colour blindness (Machado et al. 2009)."""
     c = [int(h.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
     r, g, b = (x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
     return (
@@ -66,7 +64,7 @@ def _deuteranopia(h: str) -> tuple[float, float, float]:
 @pytest.mark.parametrize("palette", [theme.LIGHT, theme.DARK], ids=["light", "dark"])
 def test_clean_and_dirty_ends_differ_for_red_green_colour_blindness(palette):
     clean, dirty = (_deuteranopia(palette.INTENSITY_SCALE[i][1]) for i in (0, -1))
-    # Blue-yellow vision separates them: ember has far less blue against red+green than teal has.
+    # there is much less blue in the orange than in the teal
     assert clean[2] / (clean[0] + clean[1]) > 2.5 * dirty[2] / (dirty[0] + dirty[1])
 
 
