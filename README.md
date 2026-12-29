@@ -41,12 +41,11 @@ The first run takes a few minutes; later runs take seconds. Close the window, or
 
 ## Contents
 1. [Project brief and decisions](#project-brief-and-decisions)
-1. [Research questions](#research-questions)
-2. [Data source and licence](#data-source-and-licence)
-3. [Python version and dependencies](#python-version-and-dependencies)
-4. [Architecture](#architecture)
-5. [Validation rules](#validation-rules)
-6. [Database schema](#database-schema)
+2. [Research questions](#research-questions)
+3. [Data source and licence](#data-source-and-licence)
+4. [Python version and dependencies](#python-version-and-dependencies)
+5. [Architecture](#architecture)
+6. [Data model](#data-model)
 7. [EDA methods](#eda-methods)
 8. [Findings](#findings)
 9. [Setup and usage](#setup-and-usage)
@@ -149,115 +148,15 @@ Compatibility notes found during development:
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    API[(NESO Carbon<br/>Intensity API)] -->|14-day chunks,<br/>retries + backoff| E[Extract<br/>extract.py / api_client.py]
-    E -->|raw JSON + source URL| V[Validate<br/>schemas.py / validate.py]
-    V -->|rejected + reason| R[(rejected_records)]
-    V -->|accepted models| T[Transform<br/>transform.py]
-    T -->|dedupe, UTC keys,<br/>range filter, gaps| L[Load<br/>load.py]
-    L -->|single transaction,<br/>ON CONFLICT upsert| DB[(DuckDB<br/>carbon_intensity<br/>generation_mix<br/>forecast_snapshots)]
-    L --> RUNS[(pipeline_runs)]
-    DB -->|read-only| NB[Jupyter EDA<br/>notebook]
-    DB -->|read-only, cached| UI[Streamlit<br/>dashboard]
-    DB -.->|optional| PQ[(Parquet)]
-```
+NESO API → extract → validate (Pydantic) → transform (pandas) → load (DuckDB), with a read-only notebook and
+dashboard on top. Loads are idempotent, so re-running the pipeline is always safe. The diagram, the folder layout and
+the restart rules are in [docs/architecture.md](docs/architecture.md).
 
-```
-gridgreen/
-├── app.py                     Streamlit entry point (top navigation, shared setup)
-├── static/                    IBM Plex fonts, served by Streamlit
-├── views/                     The seven dashboard pages (not "pages/": that name switches Streamlit to its old multipage mode)
-├── src/gridgreen/
-│   ├── config.py              Constants and every analytical definition
-│   ├── api_client.py          HTTP client: timeouts, bounded retries, envelope checks
-│   ├── extract.py             Chunked, failure-tolerant extraction
-│   ├── schemas.py             Pydantic models (per record, and intensity checked against the fuel mix)
-│   ├── validate.py            Two validation passes with rejection auditing
-│   ├── transform.py           pandas normalisation, dedupe, joins, features
-│   ├── database.py            DuckDB schema and read helpers
-│   ├── load.py                Transactional idempotent upserts, CSV and Parquet export
-│   ├── weather.py             Daily weather from a keyed API: extract, validate, clean, join
-│   ├── pipeline.py            Orchestration and run logging
-│   ├── analytics.py           Profiles, correlations, best-window search
-│   ├── forecasting.py         MAE / RMSE / bias, snapshot alignment
-│   ├── demo.py                SYNTHETIC data source for offline demos and tests
-│   └── ui/                    Theme, charts, shared components
-├── notebooks/                 gridgreen_eda.ipynb, weather_eda.ipynb
-├── scripts/                   run_pipeline.py, fetch_weather.py, build_demo_db.py, build_notebook.py
-├── tests/                     162 tests
-└── .github/workflows/         ci.yml, refresh-data.yml
-```
+## Data model
 
-**Separation of concerns.** The dashboard opens DuckDB **read-only** and never runs ETL, so refreshing a
-page cannot duplicate data. Data are cached per database file modification time, so a new pipeline run
-appears on the next page load.
-
-### Idempotency and restartability
-* Primary keys: `carbon_intensity(interval_start_utc)` and `generation_mix(interval_start_utc, fuel)`.
-* Loads use `INSERT … ON CONFLICT DO UPDATE`. `COALESCE` keeps an existing actual if a later payload omits
-  it, and fills a missing actual once NESO publishes one.
-* Each run is logged as `running` before work starts. All analytical writes happen in **one transaction**,
-  so a crash leaves the previous state intact and the run is marked `failed` with the error.
-* A failed 14-day chunk does not stop the others. The run is marked `partial` and lists the failed ranges.
-  Re-running is always safe.
-* **Incremental runs** resume from the last half-hour that has an estimated actual, so slots published
-  later are refreshed.
-* The pipeline refuses to write live API data into a database tagged as synthetic demo data, and vice versa.
-* An upsert never deletes. If validation rejects a half-hour that an earlier run had loaded (for example
-  after a rule is tightened), the stored row is removed in the same transaction, so a bad value cannot
-  survive in the analytical table. The run message reports how many rows were removed.
-
-## Validation rules
-
-| Rule | Implementation |
-|---|---|
-| Required fields and types | Pydantic models `IntensityRecord`, `GenerationRecord` |
-| Timezone-aware timestamps, converted to UTC | `AwareDatetime` + `to_aligned_utc` |
-| Half-hour alignment (:00 or :30, zero seconds) | `schemas.to_aligned_utc` |
-| Interval exactly 30 minutes | `_Interval._thirty_minutes` |
-| Intensity within 0–1000 gCO₂/kWh (inclusive) | `Field(ge=0, le=1000)` plus a DuckDB `CHECK` constraint |
-| A record needs a forecast or an actual | `IntensityRecord._has_a_value` |
-| Index is a known NESO band | `IntensityValues._normalise_index` |
-| Fuel shares within 0–100%, finite | `FuelShare` |
-| No duplicate fuels within a half-hour | `GenerationRecord._complete_distribution` |
-| Shares sum to 100 ± 1 pp | Same validator. Applied because the API presents a complete percentage distribution rounded to 0.1. |
-| An actual of exactly 0 gCO₂/kWh is impossible while fossil or biomass plants supply ≥ 1% of generation | `IntensityMixCheck`, applied by `validate.cross_validate_intensity` once both records of a half-hour are known |
-| Unknown fuels | Kept, lower-cased, grouped as *other*, never discarded |
-| Exact duplicate payloads | Counted, not re-validated |
-
-Every rejected record is stored in `rejected_records` with a stable reason category, the full Pydantic
-error list (JSON), the raw payload, the source URL, the first and last run IDs, and a sighting count.
-Re-running does not duplicate rejections.
-
-**Why the cross-dataset rule exists.** The first full load accepted `actual = 0` for 6 August 2026,
-11:00 UTC (forecast 62), although gas supplied 7.4% and biomass 8.1% of generation in that half-hour. The
-value is inside the 0–1000 range, so a per-record check cannot catch it; it is only wrong next to the fuel
-mix. Biomass has the lowest emission factor of the emitting fuels (about 120 gCO₂/kWh in NESO's methodology),
-so even 1% of it adds more than 1 gCO₂/kWh and the result cannot round to 0. The record is now in
-`rejected_records`, and that half-hour is reported as missing rather than replaced with an estimate. The
-rule is deliberately narrow: the two neighbouring readings (34 and 41 against a forecast of 62) look low
-but are physically possible, so they are kept.
-
-## Database schema
-
-| Table | Key | Contents |
-|---|---|---|
-| `carbon_intensity` | `interval_start_utc` | `interval_end_utc`, `forecast`, `actual`, `intensity_index`, `source`, `run_id`, `loaded_at` |
-| `generation_mix` | (`interval_start_utc`, `fuel`) | `perc`, `source`, `run_id`, `loaded_at` (long format) |
-| `pipeline_runs` | `run_id` | status, range, request count, chunk failures, extracted/accepted/rejected/new counts per dataset, duplicates removed, missing intervals, message |
-| `rejected_records` | `record_id` (hash of dataset + payload) | dataset, interval, reason, error details, raw payload, source URL, first/last run, times seen |
-| `forecast_snapshots` | (`run_id`, `interval_start_utc`) | `retrieved_at`, `forecast`, `horizon_minutes` |
-| `dataset_metadata` | `key` | `source` = `neso_api` or `synthetic_demo` |
-
-### Analytical definitions
-* **Time.** The key is the UTC half-hour start. UK local time (`Europe/London`) is derived for analysis only.
-  A local day has **46** half-hours on the March change, **50** in October, and 48 otherwise.
-* **Seasons** (meteorological): Winter = Dec–Feb, Spring = Mar–May, Summer = Jun–Aug, Autumn = Sep–Nov.
-* **Zero-carbon** = hydro, nuclear, solar, wind. **Fossil** = coal, gas (and oil if ever reported).
-  **Biomass** has a non-zero NESO emission factor and **imports** carry unknown foreign generation, so both
-  are reported separately.
-* **Forecast error** = forecast − actual. Positive bias means over-forecast.
+Every record is checked with Pydantic before loading, and rejected records are stored with the reason. The rules, the
+table schema and the analytical definitions (seasons, fuel groups, forecast error) are in
+[docs/data-model.md](docs/data-model.md).
 
 ## EDA methods
 
@@ -436,23 +335,8 @@ never runs and the first chart fails. A test (`test_no_pages_directory_next_to_a
 
 ## Interface
 
-* **Layout.** Page links are in the header and a filter bar (period, reset, dark mode) sits under it on
-  every page. There is no sidebar on desktop; on phones Streamlit moves the links into its menu button.
-* **Palette: clean to carbon.** Every surface is neutral graphite, so the data carries the colour. Sea teal is
-  the clean end of the intensity scale and ember the carbon-intensive end. Teal is also the only accent, so it
-  always means "cleanest" or "selected". Fuels are grouped by hue: cool colours (and solar's yellow) are
-  zero-carbon, warm ones emit, greys are imports and other. A test checks that the two ends of the scale stay
-  apart for viewers with red-green colour blindness.
-* **Light and dark mode.** A toggle in the filter bar switches every colour for the current browser session:
-  page CSS, Plotly templates, tables, the Overview component and the replay heatmap. Both palettes live in
-  `src/gridgreen/ui/theme.py`, and tests check every text colour pair in both against WCAG contrast.
-* **The 48-cell strip.** One typical day drawn as its 48 half-hours on the intensity scale, the unit the grid is
-  measured in. It marks the best start time on the Overview.
-* **"A day on the grid"** opens the Overview. 24 hours pass in about 24 seconds, in a loop, until Pause is pressed.
-  The strip under it is a timeline: click or drag it to jump to a time. The energy on the power line takes the
-  colour of the period's real average intensity for that half-hour. It starts paused for viewers whose system
-  asks for reduced motion.
-* **Type.** IBM Plex Sans, with IBM Plex Mono for axis labels, served from `static/` instead of a font CDN.
+Neutral surfaces, with one clean-to-carbon colour scale for the data, light and dark modes, and contrast checked by
+tests. The design choices are explained in [docs/interface.md](docs/interface.md).
 
 ## Third-party assets
 
